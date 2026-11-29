@@ -189,7 +189,7 @@ button{font:inherit;color:inherit}
 .vf[data-view="eye"] .walkpad{left:12%;bottom:14%;gap:6px}
 .vf[data-view="eye"] .joy{width:96px;height:96px}
 .vf[data-view="eye"] .knob{width:40px;height:40px;margin:-20px 0 0 -20px}
-.vf[data-view="eye"] .walkpad .crouch{width:54px;height:40px;font-size:13px}
+.vf[data-view="eye"] .walkpad .crouch{display:none}
 .vf.review .cam-labels,.vf.nolabels .cam-labels{display:none}
 .eyectl{display:none}
 .vf[data-view="eye"] .eyectl{display:block}
@@ -996,7 +996,7 @@ function loop(time){
       const r = Math.hypot(camPos.x, camPos.z - 1); if (r > 10){ camPos.x *= 10/r; camPos.z = 1 + (camPos.z-1)*10/r; }
       const fd = Math.hypot(camPos.x - 0.1, camPos.z + 1.3); if (fd < 0.35){ camPos.x = 0.1 + (camPos.x-0.1)*0.35/fd; camPos.z = -1.3 + (camPos.z+1.3)*0.35/fd; }
     }
-    if (hjoyV) setHeight(st.height + hjoyV*0.9*dt);
+    if (hjoyV) setHeight(st.height + Math.sign(hjoyV)*hjoyV*hjoyV*0.6*dt); // squared response: small push = fine adjustment
     const ty = st.height; baseY += (ty - baseY)*Math.min(1, dt*8);
     camPos.y = baseY + Math.sin(bob.phase*2)*0.03*bob.amt*(speed/3.2 + 0.3);
   }
