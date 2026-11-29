@@ -159,6 +159,9 @@ button{font:inherit;color:inherit}
   .vf .views{top:auto;bottom:max(8px,env(safe-area-inset-bottom,0px));right:max(8px,env(safe-area-inset-right,0px))}
   .vf[data-view="eye"] .views{top:max(6px,env(safe-area-inset-top,0px));bottom:auto;right:auto;left:50%;transform:translateX(-50%)}
   .views button{padding:8px 10px}
+  .vf[data-view="eye"] .views{flex-wrap:nowrap;max-width:56%;overflow-x:auto;scrollbar-width:none}
+  .vf[data-view="eye"] .views button{padding:6px 7px;font-size:11.5px;white-space:nowrap}
+  .bag{padding:10px} .bag-grid{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))} .slot{min-height:64px;padding:8px 8px 8px 48px} .slot span{font-size:11px}
   .hud{display:flex;position:absolute;top:max(6px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:5;gap:4px;background:rgba(17,19,21,.8);border:1px solid var(--line);border-radius:10px;padding:3px}
   .hud button{border:0;background:none;color:var(--ink);font-weight:600;font-size:13px;padding:6px 10px;border-radius:7px;cursor:pointer;white-space:nowrap}
   .hud #hudShot span span{color:#4a5058}
@@ -221,6 +224,21 @@ button{font:inherit;color:inherit}
 .vf.loupe[data-view="eye"] canvas#gl{outline:2px solid var(--amber);outline-offset:-2px}
 .edof.on{background:#3a2a10;border-color:var(--amber);color:var(--amber)}
 .vf .toast{top:56px;z-index:6}
+.bag-wrap{display:none}
+.vf[data-view="bag"] .bag-wrap{display:grid;place-items:center;position:absolute;inset:0;z-index:4;background:rgba(10,11,12,.5);padding:12px 12px 64px}
+.vf[data-view="bag"] .cam3d,.vf[data-view="bag"] .walkpad,.vf[data-view="bag"] .vf-hint,.vf[data-view="bag"] .hud{display:none}
+.bag{width:min(820px,100%);max-height:100%;overflow:auto;border-radius:18px;padding:14px;background:linear-gradient(#2b2f27,#20231d);border:3px solid #15170f;box-shadow:inset 0 0 0 2px #3c4234,0 14px 30px rgba(0,0,0,.55)}
+.bag h4{margin:0 0 8px;font-size:18px;letter-spacing:.08em;text-transform:uppercase;color:#d8d2bf;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bag h4 span{color:var(--amber);text-transform:none;letter-spacing:0;font-size:14px}
+.bag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.slot{position:relative;text-align:left;border:0;border-radius:10px;padding:10px 10px 10px 54px;min-height:78px;cursor:pointer;color:var(--ink);font:inherit;background:linear-gradient(#3a3f33,#30342b);box-shadow:inset 0 2px 6px rgba(0,0,0,.5)}
+.slot::before{content:"";position:absolute;left:10px;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:radial-gradient(circle,#1c2a38 0 38%,#0e0f10 40% 62%,#2a2d31 64%);box-shadow:0 0 0 2px #111}
+.slot b{display:block;font-size:14.5px}
+.slot span{display:block;font-size:12px;color:#b9b3a3;line-height:1.3}
+.slot em{display:block;font-style:normal;font-size:11.5px;margin-top:3px}
+.slot em.best{color:var(--good)} .slot em.ok{color:#b9b3a3} .slot em.bad{color:var(--bad)}
+.slot.on{outline:2px solid var(--amber);background:linear-gradient(#4a3f26,#3a3220)}
+.slot.on::after{content:"NASAZENÝ";position:absolute;right:8px;top:6px;font-size:10px;letter-spacing:.1em;color:var(--amber);font-weight:700}
 .paper-wrap{display:none}
 .vf[data-view="list"] .paper-wrap{display:grid;place-items:center;position:absolute;inset:0;z-index:4;background:rgba(10,11,12,.45);padding:12px 12px 64px}
 .vf[data-view="list"] .cam3d,.vf[data-view="list"] .walkpad,.vf[data-view="list"] .hud,.vf[data-view="list"] .vf-hint{display:none}
@@ -452,7 +470,8 @@ button{font:inherit;color:inherit}
     <div class="af" id="af"></div>
     <div class="vf-hint" id="vfHint">Táhni = kompozice · kolečko = zoom · ostříš prstenem na objektivu<br>Optický hledáček: jas, šum a nastavenou clonu uvidíš až na fotce.</div>
     <div class="vf-info">
-      <span class="m">M</span>
+      <span class="m modeBadge">M</span>
+      <span id="iC"></span>
       <span id="iT">1/125</span>
       <span id="iN">F8</span>
       <span id="iISO">ISO 400</span>
@@ -471,6 +490,7 @@ button{font:inherit;color:inherit}
       <div class="r" data-k="t"><span>čas</span><b id="sdT"></b></div>
       <div class="r" data-k="n"><span>clona</span><b id="sdN"></b></div>
       <div class="r" data-k="iso"><span>ISO</span><b id="sdI"></b></div>
+      <div class="r" data-k="wb"><span>WB</span><b id="sdW"></b></div>
       <div class="r" data-k="f"><span>ohnisko</span><b id="sdF"></b></div>
       <div class="r" data-k="d"><span>ostření</span><b id="sdD"></b></div>
       <div class="r" data-k="ev"><span>expozice</span><b id="sdE"></b></div>
@@ -489,7 +509,8 @@ button{font:inherit;color:inherit}
       <button type="button" data-v="walk">1 · Procházet</button>
       <button type="button" data-v="set">2 · Nastavit</button>
       <button type="button" data-v="eye">3 · Hledáček</button>
-      <button type="button" data-v="list">4 · Shot list</button>
+      <button type="button" data-v="bag">4 · Brašna</button>
+      <button type="button" data-v="list">5 · Shot list</button>
       <button type="button" id="fsBtn" hidden aria-label="Celá obrazovka">⛶</button>
     </div>
     <div class="eyectl" id="eyectl">
@@ -514,6 +535,7 @@ button{font:inherit;color:inherit}
       <div class="joy" id="joy" aria-label="Joystick chůze"><div class="knob" id="knob"></div></div>
       <button type="button" class="crouch" id="crouchBtn">Dřep</button>
     </div>
+    <div class="bag-wrap" id="bagWrap"><div class="bag" id="bag"></div></div>
     <div class="paper-wrap" id="paperWrap">
       <div class="paper" id="paper" role="list" aria-label="Shot list"></div>
     </div>
@@ -523,7 +545,7 @@ button{font:inherit;color:inherit}
   </div>
 
   <section class="plate" aria-label="Fotoaparát">
-    <div class="mode"><span class="badge">M</span> Manuální režim <span class="gear" id="gearLine"></span></div>
+    <div class="mode"><span class="badge modeBadge">M</span> <span class="modeName">Manuál</span> <span class="gear" id="gearLine"></span></div>
     <div class="cam-help" id="camHelp"></div>
   </section>
 </div>
@@ -601,16 +623,16 @@ const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return
 
 /* ===================== Gear & camera model ===================== */
 const APERTURES = [1.2,1.4,1.6,1.8,2,2.2,2.5,2.8,3.2,3.5,4,4.5,5,5.6,6.3,7.1,8,9,10,11,13,14,16,18,20,22];
-const SHUTTERS = [4000,3200,2500,2000,1600,1250,1000,800,640,500,400,320,250,200,160,125,100,80,60,50,40,30,25,20,15,13,10,8,6,5,4]
+const SHUTTERS = [8000,6400,5000,4000,3200,2500,2000,1600,1250,1000,800,640,500,400,320,250,200,160,125,100,80,60,50,40,30,25,20,15,13,10,8,6,5,4]
   .map(d => ({t:1/d, l:"1/"+d}))
   .concat([0.3,0.4,0.5,0.6,0.8,1,1.3,1.6,2].map(s => ({t:s, l:String(s).replace(".",",")+"\""})));
-const ISOS = [100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,5000,6400,8000,10000,12800,25600];
+const ISOS = [100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,5000,6400,8000,10000,12800,25600,32000,51200];
 const FOCUS = [0.3,0.35,0.4,0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4,1.5,1.7,2,2.5,3,4,5,7,10,15,25,50,1000];
 const REF_W = 1200;
 
 const BODIES = [
-  {id:"ff", name:"Zrcadlovka full-frame", desc:"Snímač 36×24 mm, čistý obraz i na vysokém ISO. Optický hledáček.", sensor:36, crop:1, noise:1, maxISO:25600, evf:false},
-  {id:"c",  name:"Zrcadlovka APS-C", desc:"Snímač 24×16 mm, ořez 1,5×: víc šumu, víc ostrého. Optický hledáček.", sensor:24, crop:1.5, noise:1.6, maxISO:12800, evf:false}
+  {id:"ff", name:"Zrcadlovka full-frame", desc:"Snímač 36×24 mm, čistý obraz i na vysokém ISO. Optický hledáček.", sensor:36, crop:1, noise:1, maxISO:51200, evf:false},
+  {id:"c",  name:"Zrcadlovka APS-C", desc:"Snímač 24×16 mm, ořez 1,5×: víc šumu, víc ostrého. Optický hledáček.", sensor:24, crop:1.5, noise:1.6, maxISO:25600, evf:false}
 ];
 const snapN = v => APERTURES.find(a => a >= v - 0.05) || 22;
 const LENSES = [
@@ -624,23 +646,38 @@ const LENSES = [
 ];
 
 const LEVELS = [
-  { id:1, scene:"meadow", sceneEV:11, bgDist:30, start:{N:8, T:"1/125", ISO:400, D:1000},
-    title:"Hloubka ostrosti", place:"Louka u lesa", eyebrow:"Level 1 · Hloubka ostrosti", h2:"Dokaž to zlým učitelům",
+  { key:"exp", store:"l2", scene:"city", sceneEV:13, temp:5300, bgDist:18, start:{N:22, T:"1/8000", ISO:25600, D:0.3, WB:"k10000"},
+    title:"Expozice a pohyb", place:"Ulice ve městě", eyebrow:"Level 1 · Expozice a pohyb", h2:"Ulice v plném světle",
+    story:"Naproti přes ulici stojí okrový dům, chodí lidi a jezdí auta. Nastav správnou expozici i vyvážení bílé, pak pohyb zmraz a nakonec ho nech rozmazat.",
+    shots:[{id:"exp", name:"Správná expozice", short:"Okrový dům, správný jas i barvy (WB)"},
+           {id:"freeze", name:"Zamražený pohyb", short:"Chodci a auta ostří, jako by stáli"},
+           {id:"blur", name:"Rozmazaný pohyb", short:"Chodci a auta rozmazaní na 1/30 s"}],
+    spawn:{from:[0,1.62,8], to:[0,1.62,1], yaw:0, pitch:0.14}, arrive:"Vycházíš na ulici…" },
+  { key:"dof", store:"l1", scene:"meadow", sceneEV:11, temp:6300, bgDist:30, start:{N:8, T:"1/125", ISO:400, D:1000, WB:"auto"},
+    title:"Hloubka ostrosti", place:"Louka u lesa", eyebrow:"Level 2 · Hloubka ostrosti", h2:"Dokaž to zlým učitelům",
     story:"Učitelé fotografie tvrdí, že hloubku ostrosti neovládáš. Dokaž jim opak dvěma snímky. Rozhoduje kvalita, nejvíc 5 hvězdiček za snímek.",
     shots:[{id:"deep", name:"Všechno ostré", short:"Kytka i les ostré"}, {id:"shallow", name:"Jen kytka ostrá", short:"Les co nejvíc rozmazaný"}],
     spawn:{from:[0,1.62,7.5], to:[0,1.62,3.2], yaw:0.06, pitch:-0.18}, arrive:"Přicházíš na louku u lesa…" },
-  { id:2, scene:"city", sceneEV:13, bgDist:18, expStrict:true, start:{N:5.6, T:"1/60", ISO:800, D:1000},
-    title:"Expozice", place:"Ulice ve městě", eyebrow:"Level 2 · Expozice", h2:"Dům v plném světle",
-    story:"Naproti přes ulici stojí okrový dům a kolem chodí lidi. Vyfoť ho tak, aby nebyl přepálený ani tmavý. Hlídej expozimetr a histogram, v hledáčku zrcadlovky jas neuvidíš.",
-    shots:[{id:"exp", name:"Správná expozice", short:"Okrový dům, nic přepálené ani tmavé"}],
-    spawn:{from:[0,1.62,8], to:[0,1.62,1], yaw:0, pitch:0.14}, arrive:"Vycházíš na ulici…" },
-  { id:3, scene:"meadow", model:true, sceneEV:11, bgDist:20, start:{N:4, T:"1/125", ISO:400, D:1000},
-    title:"Portrét a ohnisko", place:"Model na louce", eyebrow:"Level 3 · Portrét a ohnisko", h2:"Obličej bez zkreslení",
-    story:"Na louce čeká model. Obcházej ho, přibližuj se a zkoušej různé objektivy. Zblízka a širokým sklem vypadá obličej jako karikatura, z dálky s delším ohniskem lichotivě.",
-    shots:[{id:"flat", name:"Lichotivý portrét", short:"Hlava a ramena, bez zkreslení"}, {id:"wide", name:"Karikatura", short:"Širokým úhlem zblízka, ať je zkreslení vidět"}],
+  { key:"portrait", store:"l3", scene:"meadow", model:true, sceneEV:11, temp:6300, bgDist:20, start:{N:4, T:"1/125", ISO:400, D:1000, WB:"auto"},
+    title:"Portrét a ohnisko", place:"Model na louce", eyebrow:"Level 3 · Portrét a ohnisko", h2:"Obličej a ohnisko",
+    story:"Na louce čeká model. Ukaž oba extrémy, širokoúhlé sklo zblízka a dlouhé sklo z dálky, a pak udělej ideální portrét. Objektivy měníš v brašně.",
+    shots:[{id:"wide", name:"Extrém: širokoúhlé sklo", short:"24 mm zblízka, obličej jako karikatura"},
+           {id:"tele", name:"Extrém: dlouhé sklo", short:"135–200 mm z dálky, zploštělý obličej"},
+           {id:"ideal", name:"Ideální portrét", short:"Celý obličej ostrý, pozadí rozmazané"}],
     spawn:{from:[2.6,1.62,4], to:[2.6,1.62,-1.5], yaw:0, pitch:-0.03}, arrive:"Model už na tebe čeká…" }
 ];
 let L = LEVELS[0];
+const WB_PRESETS = [{id:"auto", l:"AUTO", k:0}, {id:"sun", l:"Denní světlo", k:5200}, {id:"cloud", l:"Zataženo", k:6000}, {id:"shade", l:"Stín", k:7000}, {id:"tung", l:"Žárovka", k:3200}, {id:"fluo", l:"Zářivka", k:4000}, {id:"k10000", l:"10 000 K", k:10000}];
+const wbK = () => WB_PRESETS[st.wbi].k || Math.round(L.temp*0.97);
+// colour of a black body at T kelvin (Tanner Helland's fit), as linear RGB
+function kelvinRGB(T){
+  const t = T/100; let r, g, b;
+  r = t <= 66 ? 255 : 329.698727446*Math.pow(t-60, -0.1332047592);
+  g = t <= 66 ? 99.4708025861*Math.log(t) - 161.1195681661 : 288.1221695283*Math.pow(t-60, -0.0755148492);
+  b = t >= 66 ? 255 : (t <= 19 ? 0 : 138.5177312231*Math.log(t-10) - 305.0447927307);
+  return [r, g, b].map(v => Math.pow(Math.max(0, Math.min(255, v))/255, 2.2));
+}
+function wbGains(){ const a = kelvinRGB(L.temp), w = kelvinRGB(wbK()); const g = [a[0]/w[0], a[1]/w[1], a[2]/w[2]]; return g.map(v => v/g[1]); }
 
 const st = {
   body: BODIES.find(b => b.id === store.get("hl-body")) || BODIES[0],
@@ -649,7 +686,7 @@ const st = {
   ti: SHUTTERS.findIndex(s => s.l === L.start.T),
   ii: ISOS.indexOf(L.start.ISO),
   fi: 0, focus: L.start.D,
-  yaw: 0.06, pitch: -0.2, ready:false, shot:0, roll:0, tripod:false, height:1.62, cap:true
+  yaw: 0.06, pitch: -0.2, ready:false, shot:0, roll:0, tripod:false, height:1.62, cap:true, mode:"M", evc:0, pshift:0, wbi:WB_PRESETS.findIndex(w => w.id === LEVELS[0].start.WB)
 };
 const N = () => APERTURES[st.ni];
 const T = () => SHUTTERS[st.ti].t;
@@ -671,6 +708,20 @@ const eqFocal = () => Math.round(FL()*st.body.crop);
 const shakeRef = () => st.tripod ? 0 : T() * eqFocal() * 1.4;
 const fmtN = n => "f/" + (Number.isInteger(n) ? n : n.toFixed(1).replace(".",","));
 const fmtD = d => d >= 999 ? "∞" : (d < 10 ? d.toFixed(2).replace(/0$/,"").replace(".",",") : Math.round(d)) + " m";
+const MODE_NAMES = {M:"Manuál", A:"Priorita clony", S:"Priorita času", P:"Program"};
+function nearestShutter(t){ let b = 0; SHUTTERS.forEach((s, i) => { if (Math.abs(Math.log2(s.t/t)) < Math.abs(Math.log2(SHUTTERS[b].t/t))) b = i; }); return b; }
+function nearestAperture(n){ let b = minNi(); for (let i = minNi(); i < APERTURES.length; i++) if (Math.abs(Math.log2(APERTURES[i]/n)) < Math.abs(Math.log2(APERTURES[b]/n))) b = i; return b; }
+function autoExposure(){
+  if (st.mode === "M") return;
+  const target = L.sceneEV + Math.log2(ISO()/100) - st.evc; // wanted log2(N²/t)
+  if (st.mode === "A") st.ti = nearestShutter(N()*N()/Math.pow(2, target));
+  else if (st.mode === "S") st.ni = nearestAperture(Math.sqrt(T()*Math.pow(2, target)));
+  else {
+    const tBase = 1/Math.max(60, eqFocal()*1.5);
+    st.ni = nearestAperture(Math.sqrt(tBase*Math.pow(2, target))*Math.pow(2, st.pshift/2));
+    st.ti = nearestShutter(N()*N()/Math.pow(2, target));
+  }
+}
 function clampSettings(){
   st.ti = Math.max(0, Math.min(SHUTTERS.length-1, st.ti));
   st.ni = Math.min(APERTURES.length-1, st.ni);
@@ -678,6 +729,8 @@ function clampSettings(){
   st.fi = Math.max(0, Math.min(st.lens.focals.length-1, st.fi));
   st.ni = Math.max(minNi(), st.ni);
   st.ii = Math.min(maxIsoI(), st.ii);
+  st.evc = Math.max(-3, Math.min(3, Math.round(st.evc*3)/3)); st.pshift = Math.max(-6, Math.min(6, st.pshift));
+  autoExposure();
 }
 
 /* ===================== Renderer ===================== */
@@ -990,6 +1043,11 @@ function buildCity(){
   }
   const treeM = lm(0x4f7a2f), trunkM = lm(0x5a4636);
   for (let x=-54; x<=54; x+=18){ const t = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 2.6, 6), trunkM); t.position.set(x + 9, 1.3, -12); cityG.add(t); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 1), treeM); c.position.set(x + 9, 3.6, -12); cityG.add(c); }
+  for (let i=0; i<5; i++){
+    const c = makeCar(i); cityG.add(c.g);
+    const east = i % 2 === 0;
+    cars.push({...c, z: east ? -7.3 : -9.9, x0: i*29 - 60, v: (east ? 1 : -1)*(8 + (i*1.7) % 4)});
+  }
   // people walking along both pavements
   for (let i=0; i<16; i++){
     const w = makeWalker(i + 1); cityG.add(w.g);
@@ -997,7 +1055,25 @@ function buildCity(){
     walkers.push({...w, z: far ? -13.2 + (i%4 - 1.5)*0.35 : -4.6 + (i%4 - 1.5)*0.4, x0: (i*7.3) % 70 - 35, v: (far ? 1 : -1)*(1.0 + (i*0.37)%0.7)*(i%3 === 0 ? -1 : 1), ph: i*1.7});
   }
 }
+const cars = [];
+function makeCar(seedN){
+  const col = [0xb23a3a, 0x2f5d8a, 0xe2e2e2, 0x2b2b2b, 0xd9a441, 0x4f7a4f][seedN % 6];
+  const g = new THREE.Group(), body = new THREE.MeshLambertMaterial({color:C(col)}), dark = new THREE.MeshLambertMaterial({color:C(0x1a1c1f)}), glass = new THREE.MeshLambertMaterial({color:C(0x2c3e4e)});
+  const b = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.75, 1.8), body); b.position.y = 0.62; g.add(b);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.62, 1.66), glass); cab.position.set(-0.15, 1.3, 0); g.add(cab);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.08, 1.6), body); roof.position.set(-0.2, 1.64, 0); g.add(roof);
+  const wheels = [];
+  [[-1.35, 0.85], [1.35, 0.85], [-1.35, -0.85], [1.35, -0.85]].forEach(([x, z]) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 12), dark); w.rotation.x = Math.PI/2; w.position.set(x, 0.34, z); g.add(w); wheels.push(w); });
+  const lamp = new THREE.MeshBasicMaterial({color:C(0xfff2c0)});
+  [-0.6, 0.6].forEach(z => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.36), lamp); l.position.set(2.11, 0.7, z); g.add(l); });
+  return {g, wheels};
+}
 function animateCity(t){
+  cars.forEach(c => {
+    let x = c.x0 + c.v*t; x = ((x + 70) % 140 + 140) % 140 - 70;
+    c.g.position.set(x, 0, c.z); c.g.rotation.y = c.v > 0 ? 0 : Math.PI;
+    c.wheels.forEach(w => w.rotation.y = 0);
+  });
   walkers.forEach(w => {
     let x = w.x0 + w.v*t; x = ((x + 35) % 70 + 70) % 70 - 35;
     w.g.position.set(x, 0.15, w.z);
@@ -1118,10 +1194,10 @@ const dofMat = new THREE.ShaderMaterial({
 
 const finalMat = new THREE.ShaderMaterial({
   uniforms:{tSrc:{value:null}, uRes:{value:new THREE.Vector2()}, uExp:{value:1}, uNoise:{value:0}, uSeed:{value:0}, uBlur:{value:new THREE.Vector2()},
-    uPix:{value:1}, uLevels:{value:0}, uSat:{value:1}},
+    uPix:{value:1}, uLevels:{value:0}, uSat:{value:1}, uWB:{value:new THREE.Vector3(1,1,1)}},
   vertexShader:vsQuad,
   fragmentShader:`
-    varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uRes,uBlur; uniform float uExp,uNoise,uSeed,uPix,uLevels,uSat;
+    varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uRes,uBlur; uniform float uExp,uNoise,uSeed,uPix,uLevels,uSat; uniform vec3 uWB;
     float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233))+uSeed)*43758.5453); }
     float b2(vec2 a){ a=floor(a); return fract(dot(a,vec2(.5,a.y*.75))); }
     float bayer(vec2 a){ return b2(.5*a)*.25+b2(a); }
@@ -1132,7 +1208,7 @@ const finalMat = new THREE.ShaderMaterial({
       vec3 c=vec3(0.);
       for(int i=0;i<24;i++){ float t=float(i)/23.-.5; c+=texture2D(tSrc,uv+uBlur*t).rgb; }
       c/=24.;
-      c=aces(c*uExp);
+      c=aces(c*uWB*uExp);
       c=pow(c,vec3(1./2.2));
       float lum=dot(c,vec3(.299,.587,.114));
       c=mix(vec3(lum),c,uSat);
@@ -1252,6 +1328,7 @@ function finalPass(src, info, time){
   f.uNoise.value = (info.naked || info.optical) ? 0 : noiseAmt(ISO()*st.body.noise);
   f.uPix.value = S.pix ? Math.max(1, W/S.pix) : 1;
   f.uLevels.value = S.levels; f.uSat.value = S.sat;
+  if (info.naked || info.optical) f.uWB.value.set(1,1,1); else f.uWB.value.fromArray(wbGains());
   if (photoMode){ f.uBlur.value.copy(photoMode.blur); f.uSeed.value = photoMode.seed; }
   else { f.uBlur.value.set(0,0); f.uSeed.value = (time*0.37)%100; }
   quad.material = finalMat;
@@ -1378,6 +1455,7 @@ function refresh(){
   const r = Math.round(o*10)/10;
   $("meterVal").textContent = Math.abs(o) > 3 ? (o>0 ? "+3▸" : "◂−3") : (r>0?"+":r<0?"−":"±") + Math.abs(r).toFixed(1).replace(".",",");
   $("gearLine").textContent = `${st.body.name} · ${st.lens.name}`;
+  $("iC").textContent = st.mode !== "M" && st.evc ? "± " + (st.evc > 0 ? "+" : "−") + Math.abs(st.evc).toFixed(1).replace(".",",") : "";
 }
 
 
@@ -1527,7 +1605,7 @@ function buildLens(){
 const LABELS = [
   ["front","přední volič · clona", [2.2, 0.6, -1.2]], ["rear","zadní volič · čas", [0.4, 0.9, 0.6]],
   ["focus","prsten ostření", [-4.2, 1.2, 0]], ["zoom","zoom", [-4.2, 1.2, 0]], ["iso","ISO", [0, 0.9, 0]], ["wb","WB", [0, 0.9, 0]],
-  ["shutter","spoušť", [1.2, 1.4, 0.6]], ["mode","režim (zamčeno)", [0, 1.1, 0]]
+  ["shutter","spoušť", [1.2, 1.4, 0.6]], ["mode","režim P S A M", [0, 1.1, 0]]
 ];
 const labelEls = LABELS.map(([k, t]) => {
   const d = document.createElement("div"); d.className = "cl"; $("camLabels").appendChild(d);
@@ -1572,10 +1650,11 @@ function drawScreens(){
   lcdTex.needsUpdate = true;
   const r = rsCanvas.getContext("2d");
   r.fillStyle = "#0d1014"; r.fillRect(0,0,640,424);
-  r.fillStyle = "#f2a93b"; r.font = "bold 40px monospace"; r.textAlign = "left"; r.fillText("M", 34, 66);
+  r.fillStyle = "#f2a93b"; r.font = "bold 40px monospace"; r.textAlign = "left"; r.fillText(st.mode, 34, 66); if (st.mode !== "M" && st.evc){ r.font = "bold 28px monospace"; r.fillText("± " + (st.evc > 0 ? "+" : "") + st.evc.toFixed(1).replace(".",","), 100, 62); }
   r.fillStyle = "#eef0f2"; r.font = "bold 56px monospace";
   r.fillText(SHUTTERS[st.ti].l, 34, 160); r.fillText("F" + fmtN(N()).slice(2), 330, 160);
   r.font = "bold 40px monospace"; r.fillStyle = camS.isoHeld ? "#f2a93b" : "#eef0f2"; r.fillText("ISO " + ISO(), 34, 240);
+  r.font = "bold 30px monospace"; r.fillStyle = camS.wbHeld ? "#f2a93b" : "#aab3bd"; r.fillText("WB " + WB_PRESETS[st.wbi].l, 330, 310); r.font = "bold 40px monospace";
   r.fillStyle = "#eef0f2"; r.fillText(FL() + " mm", 330, 240);
   r.font = "30px monospace"; r.fillStyle = "#aab3bd"; r.fillText("ostření " + fmtD(st.focus), 34, 310);
   r.fillStyle = "#aab3bd"; r.fillRect(140, 372, 360, 3);
@@ -1604,7 +1683,7 @@ function renderCam(){
   camS.rearShown = (camS.rearShown ?? 0) + (camS.rear - (camS.rearShown ?? 0))*0.35;
   frontDial.rotation.y = camS.frontShown; rearDial.rotation.y = camS.rearShown;
   if (Math.abs(camS.front - camS.frontShown) > 0.002 || Math.abs(camS.rear - camS.rearShown) > 0.002) requestCam();
-  modeDial.rotation.y = camS.wiggle;
+  modeDial.rotation.y = camS.wiggle + (MODE_DIAL[st.mode] || 0)*Math.PI/4;
   if (focusRing) focusRing.rotation.z = -pOf(st.focus)*FK*Math.PI*2;
   if (zoomRing) zoomRing.rotation.z = -st.fi*0.055*Math.PI*2;
   isoBtn.material.color.copy(camS.isoHeld ? C(0x8a5a14) : C(0x24272b));
@@ -1624,26 +1703,39 @@ let sdPrev = null; const sdHot = {};
 (() => { const m = $("sdM"); for (let v=-3; v<=3; v++){ const i = document.createElement("i"); i.style.left = ((v+3)/6*100)+"%"; if (!v) i.className = "z"; m.appendChild(i); } const em = document.createElement("em"); em.id = "sdNeedle"; m.appendChild(em); })();
 function drawSetDisp(){
   const o = expOffset(), r = Math.round(o*10)/10;
-  const now = {t:SHUTTERS[st.ti].l, n:fmtN(N()), iso:String(ISO()), f:FL()+" mm", d:fmtD(st.focus), ev:(Math.abs(o) > 3 ? (o > 0 ? "+3 ▸" : "◂ −3") : (r>0?"+":r<0?"−":"±") + Math.abs(r).toFixed(1).replace(".",",")) + " EV"};
-  $("sdT").textContent = now.t; $("sdN").textContent = now.n; $("sdI").textContent = now.iso; $("sdF").textContent = now.f; $("sdD").textContent = now.d; $("sdE").textContent = now.ev;
+  const now = {t:SHUTTERS[st.ti].l, n:fmtN(N()), iso:String(ISO()), wb:WB_PRESETS[st.wbi].l, f:FL()+" mm", d:fmtD(st.focus), ev:(Math.abs(o) > 3 ? (o > 0 ? "+3 ▸" : "◂ −3") : (r>0?"+":r<0?"−":"±") + Math.abs(r).toFixed(1).replace(".",",")) + " EV"};
+  $("sdT").textContent = now.t; $("sdN").textContent = now.n; $("sdI").textContent = now.iso; $("sdW").textContent = now.wb; $("sdF").textContent = now.f; $("sdD").textContent = now.d; $("sdE").textContent = now.ev;
   $("sdNeedle").style.left = ((Math.max(-3, Math.min(3, o))+3)/6*100) + "%";
   if (sdPrev) for (const k in now) if (now[k] !== sdPrev[k] && k !== "ev"){
     const row = document.querySelector(`#setdisp [data-k="${k}"]`); row.classList.add("hot");
     clearTimeout(sdHot[k]); sdHot[k] = setTimeout(() => row.classList.remove("hot"), 1400);
   }
   document.querySelector('#setdisp [data-k="iso"]').classList.toggle("hot", camS.isoHeld || !!document.querySelector('#setdisp [data-k="iso"]').classList.contains("hot") && sdPrev && sdPrev.iso !== now.iso);
+  document.querySelector('#setdisp [data-k="wb"]').classList.toggle("hot", !!camS.wbHeld || (!!sdPrev && sdPrev.wb !== now.wb));
   sdPrev = now;
 }
 function updateCam(){ drawScreens(); drawSetDisp(); requestCam(); }
 let isoTimer = 0;
-function setIsoHeld(on){ camS.isoHeld = on; clearTimeout(isoTimer); if (on) isoTimer = setTimeout(() => setIsoHeld(false), 8000); updateCam(); }
-function setCap(on){ st.cap = on; if (lensCap) lensCap.visible = on; requestCam(); }
+let wbTimer = 0, evTimer = 0, hintT = 0;
+function modeHint(t){ if (performance.now() - hintT > 2500){ hintT = performance.now(); toast(t); } }
+function setEvHeld(on){ camS.evHeld = on; if (on){ camS.isoHeld = false; camS.wbHeld = false; } clearTimeout(evTimer); if (on) evTimer = setTimeout(() => setEvHeld(false), 8000); updateCam(); }
+function setWbHeld(on){ camS.wbHeld = on; if (on) camS.isoHeld = false; clearTimeout(wbTimer); if (on) wbTimer = setTimeout(() => setWbHeld(false), 8000); updateCam(); }
+function setIsoHeld(on){ if (on) camS.wbHeld = false; camS.isoHeld = on; clearTimeout(isoTimer); if (on) isoTimer = setTimeout(() => setIsoHeld(false), 8000); updateCam(); }
+const MODE_ORDER = ["M", "A", "S", "P"], MODE_DIAL = {M:0, A:7, S:6, P:5};
+function setMode(m){
+  st.mode = m; st.pshift = 0; if (m === "M") setEvHeld(false);
+  document.querySelectorAll(".modeName").forEach(e => e.textContent = MODE_NAMES[m]);
+  document.querySelectorAll(".modeBadge").forEach(e => e.textContent = m);
+  refresh();
+}
+function cycleMode(){ const i = MODE_ORDER.indexOf(st.mode); setMode(MODE_ORDER[(i + 1) % MODE_ORDER.length]); click(0); toast(`Režim ${st.mode}: ${MODE_NAMES[st.mode]}.` + (st.mode === "A" ? " Ty volíš clonu, foťák čas." : st.mode === "S" ? " Ty volíš čas, foťák clonu." : st.mode === "P" ? " Foťák volí clonu i čas, zadním voličem je posuneš." : " Všechno nastavuješ sám.")); }
+function setCap(on){ st.cap = on; if (st.lens && capByLens) capByLens[st.lens.id] = on; if (lensCap) lensCap.visible = on; requestCam(); }
 function camPress(on){ shutterBtn.position.y = on ? 4.16 : 4.28; requestCam(); }
 
 /* steps */
 const STEP = {
-  front: d => { st.ni += d; camS.front -= d*Math.PI/10; },
-  rear:  d => { if (camS.isoHeld){ st.ii += d; setIsoHeld(true); } else st.ti += d; camS.rear += d*Math.PI/10; },
+  front: d => { camS.front -= d*Math.PI/10; if (st.mode === "M" || st.mode === "A") st.ni += d; else modeHint(st.mode === "S" ? "V prioritě času volí clonu foťák sám." : "V programu volí clonu i čas foťák. Posunout je můžeš zadním voličem."); },
+  rear:  d => { if (camS.isoHeld){ st.ii += d; setIsoHeld(true); } else if (camS.wbHeld){ st.wbi = (st.wbi + d + WB_PRESETS.length) % WB_PRESETS.length; setWbHeld(true); } else if (camS.evHeld){ st.evc += d/3; setEvHeld(true); } else if (st.mode === "M" || st.mode === "S") st.ti += d; else if (st.mode === "P") st.pshift += d; else modeHint("V prioritě clony volí čas foťák sám. Clonu nastavíš předním voličem."); camS.rear += d*Math.PI/10; },
   zoom:  d => { st.fi += d*0.25; hideHint(); },
   focus: d => { st.focus = Math.max(0.3, Math.min(1000, st.focus >= 999 && d < 0 ? 30 : st.focus * (d > 0 ? 1.08 : 1/1.08))); if (st.focus > 60) st.focus = 1000; }
 };
@@ -1731,10 +1823,10 @@ const endDrag = e => {
   if (!moved && camS.review && !c){ openFull(); }
   if (!moved){
     if (c === "iso"){ setIsoHeld(!camS.isoHeld); if (camS.isoHeld) toast("ISO: teď otáčej zadním voličem."); }
-    if (c === "mode"){ toast("Volič režimů je zamčený na M. V tomhle levelu fotíš v manuálu."); let t = 0; const wig = () => { t++; camS.wiggle = Math.sin(t*1.3)*0.06*(1-t/14); requestCam(); if (t < 14) requestAnimationFrame(wig); else { camS.wiggle = 0; requestCam(); } }; wig(); }
-    if (c === "wb") toast("Vyvážení bílé přijde v dalším levelu.");
+    if (c === "mode") cycleMode();
+    if (c === "wb"){ setWbHeld(!camS.wbHeld); if (camS.wbHeld) toast("WB: teď otáčej zadním voličem."); }
     if (c === "cap"){ setCap(false); click(0); }
-    if (c === "ev") toast("Korekce expozice v manuálu nic nedělá. Přijde s poloautomatickými režimy.");
+    if (c === "ev"){ if (st.mode === "M") toast("V manuálu korekce expozice nic nedělá. Přepni volič režimů na P, S nebo A."); else { setEvHeld(!camS.evHeld); if (camS.evHeld) toast("Korekce expozice: teď otáčej zadním voličem."); } }
     if (c === "rec") toast("Video tenhle fotoaparát netočí.");
   }
   cdrag = null;
@@ -1778,7 +1870,8 @@ window.addEventListener("keydown", e => {
   if (k === "1") return setView("walk");
   if (k === "2") return setView("set");
   if (k === "3") return setView("eye");
-  if (k === "4") return setView("list");
+  if (k === "4") return setView("bag");
+  if (k === "5") return setView("list");
   if (st.view === "set"){
     const map = {q:["front",-1], w:["front",1], a:["rear",-1], s:["rear",1], z:["zoom",-1], x:["zoom",1], f:["focus",-1], g:["focus",1]};
     if (map[k]){ STEP[map[k][0]](map[k][1]); refresh(); }
@@ -1798,6 +1891,7 @@ window.addEventListener("keydown", e => {
   const mv = {w:"f", arrowup:"f", s:"b", arrowdown:"b", a:"l", arrowleft:"l", d:"r", arrowright:"r"}[k];
   if (mv){ keys[mv] = true; e.preventDefault(); }
   if (k === "c") setCrouch(!st.crouch);
+  if (k === "m") cycleMode();
 });
 window.addEventListener("keyup", e => { const mv = {w:"f", arrowup:"f", s:"b", arrowdown:"b", a:"l", arrowleft:"l", d:"r", arrowright:"r"}[e.key.toLowerCase()]; if (mv) keys[mv] = false; });
 window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
@@ -1833,6 +1927,7 @@ $("crouchBtn").addEventListener("pointerdown", e => e.stopPropagation());
 $("crouchBtn").addEventListener("click", e => { e.stopPropagation(); setCrouch(!st.crouch); });
 const VIEW_HINT = {
   list:"Shot list: klepni na snímek, který chceš fotit · 3 = k oku",
+  bag:"Brašna: klepni na objektiv a nasadíš ho · 2 = foťák do ruky · 3 = k oku",
   walk:"WASD / šipky = chůze · táhni = rozhlížení · C = dřep · klikni na foťák nebo 2 = vzít ho do ruky · 3 = k oku",
   set:"Táhni voličem nebo prstenem do strany · ISO: stiskni a toč zadním voličem · táhni mimo ovladače = prohlédnout foťák · 3 = k oku",
   eye:"Táhni = kompozice · vlevo prsten ostření (kolečko, F/G) a zoomu (Z/X) · vpravo clona (Q/W) a čas (A/S) · drž Test clony nebo P = náhled hloubky ostrosti · Lupa nebo L = zvětšení 3× na ostření · joystick nebo šipky = chůze s foťákem u oka · pravé kolečko nebo E/V = výš/níž od lehu po stoj · ⟲ ⟳, [ ] nebo otočení dvěma prsty = naklonění · Shift+kolečko nebo Z/X = zoom · mezerník = spoušť · 2 = sundat a nastavit"
@@ -1849,6 +1944,7 @@ function setView(v){
   if (v === "set"){ camS.yaw = 0.62; camS.pitch = 0.62; camS.zoom = 1; camS.pan.set(0,0,0); document.querySelectorAll("#camPresets [data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === "all")); }
   if (v === "walk"){ camS.zoom = 1; camS.pan.set(0,0,0); }
   if (v === "list") renderPaper();
+  if (v === "bag") renderBag();
   $("vfHint").innerHTML = VIEW_HINT[v] + (v === "eye" ? "<br>Optický hledáček: jas, šum a nastavenou clonu uvidíš až na fotce." : "");
   $("vfHint").style.opacity = 1;
   $("camHelp").textContent = VIEW_HINT[v];
@@ -1862,8 +1958,8 @@ function buildCamera(){ buildLens(); updateCam(); }
 /* ===================== Gear picker ===================== */
 /* How well a lens suits this level, worked out from the optics: best background blur it can reach on the chosen body */
 function lensFit(l){
-  if (L.id === 2) return {c:"ok", t:"Na expozici se hodí jakýkoli objektiv."};
-  if (L.id === 3){
+  if (L.key === "exp") return {c:"ok", t: Math.min(...l.focals) <= 28 ? "Široký záběr se do ulice hodí." : "Na expozici se hodí jakýkoli objektiv."};
+  if (L.key === "portrait"){
     const fmax = Math.max(...l.focals)*st.body.crop, fmin = Math.min(...l.focals)*st.body.crop;
     if (fmax >= 70) return {c:"best", t: fmin <= 35 ? "Ideální: dlouhý konec na portrét, krátký na karikaturu." : "Ideální na lichotivý portrét."};
     if (fmax >= 45) return {c:"ok", t:"Použitelné, na portrét zblízka ale obličej trochu zkreslí."};
@@ -1899,11 +1995,7 @@ function lensScrollUI(){
   requestAnimationFrame(upd);
 }
 function lensPicks(){
-  picks($("lensPicks"), LENSES, () => st.lens, l => {
-    const prev = FL(); st.lens = l; store.set("hl-lens", l.id);
-    st.fi = l.focals.reduce((b,f,i) => Math.abs(f-prev) < Math.abs(l.focals[b]-prev) ? i : b, 0); st.fiView = st.fi;
-    buildDials(); refresh();
-  }, lensFit);
+  picks($("lensPicks"), LENSES, () => st.lens, l => { mountLens(l, true); }, lensFit);
   lensScrollUI();
 }
 lensPicks();
@@ -1927,7 +2019,7 @@ const hideHint = () => $("vfHint").style.opacity = 0;
 const setFocal = n => { n = Math.max(0, Math.min(st.lens.focals.length-1, n)); if (n !== st.fi){ st.fi = n; refresh(); hideHint(); } };
 const zoomBy = di => { if (st.lens.focals.length > 1) setFocal(st.fi + di); };
 vf.addEventListener("pointerdown", e => {
-  if (!st.ready || st.view === "set" || e.target.closest(".views,.walkpad,.cam3d,.es,#result,.hud,.campresets,.eshutter,.edof,.eloupe,.elean,.hpad,.paper-wrap")) return;
+  if (!st.ready || st.view === "set" || e.target.closest(".views,.walkpad,.cam3d,.es,#result,.hud,.campresets,.eshutter,.edof,.eloupe,.elean,.hpad,.paper-wrap,.bag-wrap")) return;
   vf.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
   if (pointers.size === 1) gesture = {x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, moved:false};
@@ -2126,36 +2218,69 @@ function evalFlowers(motionPx, shotIdx, add){
 
 }
 
+function moversInFrame(){
+  const th = Math.tan(vfovRad()/2), out = [];
+  const one = (pos, speed, kind) => {
+    const d = -pos.clone().applyMatrix4(camera.matrixWorldInverse).z; if (d <= 0.5) return;
+    const n = pos.clone().project(camera); if (Math.abs(n.x) > 0.95 || Math.abs(n.y) > 0.95) return;
+    out.push({kind, d, px: speed*T()/(d*2*th)*(REF_W/1.5)});
+  };
+  walkers.forEach(w => one(w.g.position.clone().add(new THREE.Vector3(0, 1.1, 0)), Math.abs(w.v), "walker"));
+  cars.forEach(c => one(c.g.position.clone().add(new THREE.Vector3(0, 0.8, 0)), Math.abs(c.v), "car"));
+  return out;
+}
 function evalCity(shot, add){
   const th = Math.tan(vfovRad()/2), H = MAIN_HOUSE;
   const center = new THREE.Vector3(H.x, H.h/2, H.z);
   const d = -center.clone().applyMatrix4(camera.matrixWorldInverse).z, n = center.clone().project(camera);
-  const corners = [[-H.w/2,0],[H.w/2,0],[-H.w/2,H.h],[H.w/2,H.h]].map(([x,y]) => new THREE.Vector3(H.x + x, y, H.z).project(camera));
-  const inFrame = d > 0 && Math.abs(n.x) < 0.9 && Math.abs(n.y) < 0.9;
-  const hFrac = H.h/(d*2*th);
-  if (!inFrame) add("no","Kompozice","Okrový dům naproti není v záběru. Namiř na něj.");
-  else if (hFrac < 0.3) add("no","Kompozice","Dům je v záběru moc malý. Přibliž ho nebo jdi blíž.");
-  else {
-    const cut = corners.some(c => Math.abs(c.x) > 1.02 || Math.abs(c.y) > 1.02);
-    if (cut) add("warn","Kompozice","Dům je okrajem uříznutý. Couvni, nebo vezmi širší objektiv, ať je celý.", -0.3);
+  const tilt = Math.abs(st.roll*180/Math.PI);
+  if (shot.id === "exp"){
+    const corners = [[-H.w/2,0],[H.w/2,0],[-H.w/2,H.h],[H.w/2,H.h]].map(([x,y]) => new THREE.Vector3(H.x + x, y, H.z).project(camera));
+    const inFrame = d > 0 && Math.abs(n.x) < 0.9 && Math.abs(n.y) < 0.9, hFrac = H.h/(d*2*th);
+    if (!inFrame) add("no","Kompozice","Okrový dům naproti není v záběru. Namiř na něj.");
+    else if (hFrac < 0.3) add("no","Kompozice","Dům je v záběru moc malý. Přibliž ho nebo jdi blíž.");
+    else if (corners.some(c => Math.abs(c.x) > 1.02 || Math.abs(c.y) > 1.02)) add("warn","Kompozice","Dům je okrajem uříznutý. Couvni, nebo vezmi širší objektiv, ať je celý.", -0.3);
     else add("ok","Kompozice","Celý dům je pěkně v záběru.");
-    const tilt = Math.abs(st.roll*180/Math.PI);
-    if (tilt >= 1.5) add("warn","Kompozice",`Svislé linie domu padají (${tilt.toFixed(1).replace(".",",")}°). Srovnej foťák, u architektury je to hodně vidět.`, tilt < 5 ? 0 : -0.5);
+    const blur = Math.hypot(cocRef(d), diffRef(N()));
+    if (blur <= 2.5) add("ok","Ostrost","Dům je ostrý.");
+    else if (blur <= 4) add("warn","Ostrost","Dům je lehce neostrý. Doostři prstenem na zhruba " + Math.round(d) + " m.", -0.5);
+    else add("no","Ostrost","Dům je neostrý. Zaostři prstenem na jeho vzdálenost, asi " + Math.round(d) + " m.");
+  } else {
+    const mv = moversInFrame(), cnt = mv.length, maxPx = cnt ? Math.max(...mv.map(m => m.px)) : 0, minPx = cnt ? Math.min(...mv.map(m => m.px)) : 0;
+    const what = mv.some(m => m.kind === "car") && mv.some(m => m.kind === "walker") ? "Chodci i auta" : mv.some(m => m.kind === "car") ? "Auta" : "Chodci";
+    if (!cnt){ add("no","Kompozice","V záběru není nikdo, kdo se hýbe. Namiř na chodník nebo silnici, ideálně počkej na auto."); }
+    else if (shot.id === "freeze"){
+      add("ok","Kompozice", `${what} v záběru (${cnt}).`);
+      if (maxPx <= 1.2) add("ok","Pohyb",`${what} jsou zamražení, čas ${SHUTTERS[st.ti].l} s stačil.`);
+      else if (maxPx <= 2.5) add("warn","Pohyb",`${what} jsou skoro ostří, ale nejrychlejší se trochu rozmazal (${maxPx.toFixed(1).replace(".",",")} px). Zkrať čas.`, -0.5);
+      else add("no","Pohyb",`${what} jsou rozmazaní pohybem (${Math.round(maxPx)} px). Na zmražení zkrať čas, na auto zhruba 1/1000 s, na chodce aspoň 1/250 s, a světlo doplň clonou nebo ISO.`);
+    } else {
+      const t = T();
+      if (t < 1/45) add("no","Čas",`Na rozmazání pohybu nastav 1/30 s, teď máš ${SHUTTERS[st.ti].l} s.`);
+      else if (t > 1/12) add("warn","Čas",`Úkol je na 1/30 s, ${SHUTTERS[st.ti].l} s je zbytečně dlouhý a hrozí rozhýbání.`, -0.5);
+      else add("ok","Čas",`Čas ${SHUTTERS[st.ti].l} s, přesně podle zadání.`);
+      if (maxPx >= 4) add("ok","Pohyb",`${what} jsou pěkně rozmazaní pohybem (až ${Math.round(maxPx)} px), dům stojí.`);
+      else if (t >= 1/45) add("warn","Pohyb",`${what} se rozmazali jen málo (${maxPx.toFixed(1).replace(".",",")} px). Pohyb je víc vidět u bližších nebo rychlejších, zkus zachytit auto.`, -0.5);
+    }
+    const blur = Math.hypot(cocRef(d), diffRef(N()));
+    if (blur > 4) add("warn","Ostrost","Dům v pozadí je neostrý. Zaostři na ulici, asi " + Math.round(d) + " m.", -0.5);
   }
-  const blur = Math.hypot(cocRef(d), diffRef(N()));
-  if (blur <= 2.5) add("ok","Ostrost","Dům je ostrý.");
-  else if (blur <= 4) add("warn","Ostrost","Dům je lehce neostrý. Doostři prstenem na zhruba " + Math.round(d) + " m.", -0.5);
-  else add("no","Ostrost","Dům je neostrý. Zaostři prstenem na jeho vzdálenost, asi " + Math.round(d) + " m.");
-  if (T() >= 1/60){
-    const px = 1.4*T()/(Math.max(4, d)*2*th)*REF_W/1.5;
-    if (px > 2) add("warn","Chodci",`Chodci jsou rozmazaní pohybem (${SHUTTERS[st.ti].l} s). Může to být hezký efekt, jen dům musí zůstat ostrý.`);
-  }
+  if (tilt >= 1.5) add("warn","Kompozice",`Svislé linie domů padají (${tilt.toFixed(1).replace(".",",")}°). Srovnej foťák, u architektury je to hodně vidět.`, tilt < 5 ? 0 : -0.5);
+}
+function wbCheck(add, strict){
+  const k = wbK(), diff = k - L.temp, a = Math.abs(diff), name = WB_PRESETS[st.wbi].l;
+  const cast = diff < 0 ? "modrý" : "oranžový", hint = L.scene === "city" ? "Na slunci nastav Denní světlo." : "Pod mrakem nastav Zataženo.";
+  if (!strict){ if (a > 1200) add("warn","Bílá",`Barvy mají ${cast} nádech (WB ${name}). ${hint}`, -0.3); return; }
+  if (WB_PRESETS[st.wbi].id === "auto") add("warn","Bílá",`Automatika skoro trefila, ale úkol je nastavit bílou ručně. ${hint}`, -0.3);
+  else if (a <= 400) add("ok","Bílá",`Vyvážení bílé sedí (${name}), barvy jsou přirozené.`);
+  else if (a <= 1200) add("warn","Bílá",`Barvy mají lehce ${cast} nádech (WB ${name}). ${hint}`, -0.5);
+  else add("no","Bílá",`Fotka má silně ${cast} nádech, WB je nastavené na ${name}. ${hint} WB změníš v pohledu 2 tlačítkem WB a zadním voličem.`);
 }
 function evalPortrait(shot, add){
   const th = Math.tan(vfovRad()/2);
   const face = modelHead.getWorldPosition(new THREE.Vector3());
   const d = -face.clone().applyMatrix4(camera.matrixWorldInverse).z, n = face.clone().project(camera);
-  const dist = camera.position.distanceTo(face);
+  const dist = camera.position.distanceTo(face), eq = eqFocal();
   const inFrame = d > 0 && Math.abs(n.x) < 0.92 && Math.abs(n.y) < 0.92;
   const hFrac = 0.25/(d*2*th);
   const toCam = new THREE.Vector3().subVectors(camera.position, face); toCam.y = 0; toCam.normalize();
@@ -2164,27 +2289,40 @@ function evalPortrait(shot, add){
   const dm = dist.toFixed(1).replace(".",","), fl = `${FL()} mm`;
   if (!inFrame){ add("no","Kompozice","Model není v záběru, nebo mu chybí hlava."); return; }
   if (ang > 100){ add("no","Kompozice","Fotíš modelovi záda. Obejdi ho, ať je vidět obličej."); return; }
-  if (shot.id === "flat"){
-    if (hFrac < 0.12) add("no","Kompozice","Model je v záběru moc malý. Na portrét chceš hlavu a ramena, přibliž ho delším ohniskem.");
-    else if (hFrac < 0.2) add("warn","Kompozice","Model je v záběru dost malý. Portrét je hlava a ramena, přibliž ho.", -0.5);
-    else if (hFrac > 0.75) add("warn","Kompozice","Obličej je oříznutý moc natěsno.", -0.3);
-    else add("ok","Kompozice","Pěkný výřez na portrét.");
-    if (dist >= 2) add("ok","Zkreslení",`Obličej má přirozené proporce (${dm} m od modela, ${fl}).`);
-    else if (dist >= 1.4) add("warn","Zkreslení",`Obličej je mírně zkreslený, nos je trochu větší (${dm} m). Ustup dál a přibliž delším ohniskem.`, -0.5);
-    else if (dist >= 0.9) add("no","Zkreslení",`Obličej je zkreslený: nos vystupuje a uši mizí (${dm} m). Na lichotivý portrét stůj aspoň 2 m od modela a vezmi 85 mm nebo delší.`, -1.5);
-    else add("no","Zkreslení",`Z ${dm} m je z obličeje karikatura. Na lichotivý portrét ustup aspoň na 2 m a přibliž delším ohniskem.`);
-    if (ang > 60) add("warn","Kompozice","Model je hodně z profilu. Na první portrét zkus spíš zepředu nebo z poloprofilu.", -0.3);
+  // depth of field across the face: nose tip ~10 cm in front of the ears
+  const cNose = Math.hypot(cocRef(Math.max(0.2, d - 0.09)), diffRef(N())), cEar = Math.hypot(cocRef(d + 0.05), diffRef(N()));
+  const faceBlur = Math.max(cNose, cEar), bg = cocRef(dist + 14);
+  if (shot.id === "wide"){
+    if (eq > 35) add("no","Objektiv",`Na širokoúhlý extrém potřebuješ široké sklo, aspoň 24–28 mm (teď ${eq} mm). Vyměň ho v brašně.`);
+    else add("ok","Objektiv",`${fl}: široký úhel, přesně na tenhle extrém.`);
+    if (dist > 0.75) add("no","Zkreslení",`Jdi mnohem blíž, pod 0,7 m (teď ${dm} m). Zkreslení se ukáže až zblízka.`);
+    else add("ok","Zkreslení",`Z ${dm} m je obličej karikatura: nos je obří a uši mizí. Takhle se portrét fotit nemá.`);
+    if (hFrac < 0.35) add("warn","Kompozice","Obličej by měl vyplnit víc snímku.", -0.3);
+  } else if (shot.id === "tele"){
+    if (eq < 135) add("no","Objektiv",`Na dlouhý extrém vezmi teleobjektiv, aspoň 135 mm (teď ${eq} mm). V brašně je 70–200.`);
+    else add("ok","Objektiv",`${fl}: dlouhé sklo, přesně na tenhle extrém.`);
+    if (dist < 4) add("no","Zkreslení",`S dlouhým sklem ustup dál, aspoň 4 m (teď ${dm} m).`);
+    else add("ok","Zkreslení",`Z ${dm} m je obličej zploštělý, uši jsou vidět a pozadí se přiblížilo.`);
+    if (hFrac < 0.18) add("warn","Kompozice","Model je v záběru malý, přibliž ho víc.", -0.3);
   } else {
-    if (dist > 0.75) add("no","Zkreslení",`Na karikaturu jdi mnohem blíž, pod 0,7 m (teď ${dm} m), a vezmi co nejširší objektiv.`);
-    else if (hFrac < 0.4) add("warn","Kompozice","Jdi ještě blíž nebo vezmi delší konec, ať obličej vyplní snímek.", -0.5);
-    else add("ok","Zkreslení",`Parádní karikatura z ${dm} m: nos je obří a uši mizí. Takhle portrét nefoť, pokud to nechceš schválně.`);
+    if (dist < 1.4) add("no","Zkreslení",`Z ${dm} m je obličej zkreslený, nos vystupuje. Ideální je 2–4 m.`, -1.5);
+    else if (dist < 1.8) add("warn","Zkreslení",`Obličej je mírně zkreslený (${dm} m). Ustup kousek dál.`, -0.5);
+    else if (dist > 5) add("warn","Zkreslení",`Z ${dm} m už obličej plackovatí. Ideální je 2–4 m.`, -0.3);
+    else add("ok","Zkreslení",`Přirozené proporce obličeje (${dm} m).`);
+    if (eq < 70) add("warn","Objektiv",`${eq} mm je na portrét krátké. Lichotivější je 85–135 mm.`, -0.5);
+    else if (eq > 150) add("warn","Objektiv",`${eq} mm už obličej trochu zplošťuje. Ideál je 85–135 mm.`, -0.3);
+    else add("ok","Objektiv",`${fl}: klasické portrétní ohnisko.`);
+    if (hFrac < 0.2) add("warn","Kompozice","Na portrét chceš hlavu a ramena, přibliž víc.", -0.5);
+    else if (hFrac > 0.75) add("warn","Kompozice","Obličej je oříznutý moc natěsno.", -0.3);
+    else add("ok","Kompozice","Pěkný portrétní výřez.");
+    if (bg >= 22) add("ok","Pozadí","Pozadí je rozmazané a model z něj vystupuje.");
+    else if (bg >= 12) add("warn","Pozadí","Pozadí je rozmazané jen trochu. Otevři clonu víc.", -0.5);
+    else add("no","Pozadí",`Pozadí je moc ostré (${fmtN(N())}). Otevři clonu, ale tak, aby zůstal ostrý celý obličej.`, -1);
+    if (ang > 60) add("warn","Kompozice","Model je hodně z profilu, zkus spíš poloprofil.", -0.3);
   }
-  const blur = Math.hypot(cocRef(d), diffRef(N()));
-  if (blur <= 2.2) add("ok","Ostrost","Oči a obličej jsou ostré.");
-  else if (blur <= 3.5) add("warn","Ostrost","Obličej je lehce měkký. Na portrétu ostři na oči.", -0.5);
-  else add("no","Ostrost",`Obličej je neostrý. Zaostři prstenem na zhruba ${dm} m, na oči.`);
-  const bg = cocRef(MODEL_POS.distanceTo(camera.position) + 14);
-  if (shot.id === "flat" && bg >= 25) add("ok","Pozadí","Pozadí je pěkně rozmazané, model z něj vystupuje.");
+  if (faceBlur <= 2.4) add("ok","Ostrost", shot.id === "ideal" ? "Celý obličej je ostrý, od nosu po uši." : "Obličej je ostrý.");
+  else if (Math.min(cNose, cEar) <= 2.4) add(shot.id === "ideal" ? "no" : "warn","Ostrost", `Ostré je jen ${cNose < cEar ? "nos" : "oči a uši"}, zbytek obličeje ujíždí. ${shot.id === "ideal" ? "Přivři trochu clonu, ať je ostrý celý obličej." : ""}`, shot.id === "ideal" ? -1 : -0.3);
+  else add("no","Ostrost",`Obličej je neostrý. Zaostři prstenem na oči, asi ${dm} m.`);
 }
 function evaluate(motionPx = 0, shotIdx = st.shot){
   evaluating = true; updateCamera(); evaluating = false;
@@ -2193,13 +2331,14 @@ function evaluate(motionPx = 0, shotIdx = st.shot){
   const checks = []; let pts = 5, fail = false;
   const add = (s,k,t,d=0) => { checks.push({s,k,t,d}); pts += d; if (s === "no" && d === 0) fail = true; };
   if (st.cap){ add("no","Krytka","Fotka je úplně černá, protože na objektivu zůstala krytka. Sundej ji v pohledu 2, klepni na ni na předku objektivu."); return {checks, passed:false, stars:0, shot}; }
-  if (L.id === 1) evalFlowers(motionPx, shotIdx, add);
-  else if (L.id === 2) evalCity(shot, add);
+  if (L.key === "dof") evalFlowers(motionPx, shotIdx, add);
+  else if (L.key === "exp") evalCity(shot, add);
   else evalPortrait(shot, add);
-  if (L.id !== 1){ const nf = fmtN(N()), dif = diffRef(N()); if (dif >= 2) add("warn","Difrakce",`Na ${nf} už kresbu změkčuje difrakce. Nejostřejší bývá objektiv kolem f/8.`); }
+  wbCheck(add, shot.id === "exp");
+  if (L.key !== "dof"){ const nf = fmtN(N()), dif = diffRef(N()); if (dif >= 2) add("warn","Difrakce",`Na ${nf} už kresbu změkčuje difrakce. Nejostřejší bývá objektiv kolem f/8.`); }
   const ev = Math.abs(o).toFixed(1).replace(".",","), sign = o > 0 ? "Přesvětlené" : "Tmavé", fix = o > 0 ? "Zkrať čas nebo sniž ISO." : "Prodluž čas, nebo zvyš ISO.";
-  if (L.expStrict && Math.abs(o) > 0.7) add("no","Expozice",`Tohle je úkol na expozici a fotka je ${o > 0 ? "přesvětlená" : "tmavá"} o ${ev} EV. Povolená odchylka je ±0,7 EV. ${fix}`);
-  else if (Math.abs(o) <= 0.3) add("ok","Expozice", L.expStrict ? "Expozice sedí, dům je přesně tak světlý, jak má být." : "Expozice sedí.");
+  if (shot.id === "exp" && Math.abs(o) > 0.7) add("no","Expozice",`Tohle je úkol na expozici a fotka je ${o > 0 ? "přesvětlená" : "tmavá"} o ${ev} EV. Povolená odchylka je ±0,7 EV. ${fix}`);
+  else if (Math.abs(o) <= 0.3) add("ok","Expozice", shot.id === "exp" ? "Expozice sedí, dům je přesně tak světlý, jak má být." : "Expozice sedí.");
   else if (Math.abs(o) <= 0.7) add("warn","Expozice",`${sign} o ${ev} EV.`, -0.5);
   else if (Math.abs(o) <= 1.2) add("warn","Expozice",`${sign} o ${ev} EV. ${fix}`, -1);
   else if (Math.abs(o) <= 2) add("no","Expozice",`${sign} o ${ev} EV. ${fix}`, -2);
@@ -2317,7 +2456,7 @@ function finishExposure(tEnd){
     for (let k = 0; k < L.shots.length; k++){
       if (k === st.shot) continue;
       const alt = evaluate(motionPx, k);
-      if (alt.passed){ alt.switchedFrom = st.shot; st.shot = k; res = alt; break; }
+      if (alt.passed && alt.stars >= 2){ alt.switchedFrom = st.shot; st.shot = k; res = alt; break; }
     }
   }
   applyPose(saved); st.fiView = savedFi;
@@ -2333,7 +2472,7 @@ window.addEventListener("keydown", e => {
   if (e.code === "Space" && $("result").hidden && $("intro").hidden && !e.target.closest?.("button")){ e.preventDefault(); if (st.view === "eye" || st.view === "set") shoot(); else toast("Nejdřív si dej foťák k oku (3)."); }
 });
 
-let best = L.shots.map((sh,i) => +store.get(`hl-l${L.id}-${sh.id}`) || 0);
+let best = L.shots.map((sh,i) => +store.get(`hl-${L.store}-${sh.id}`) || 0);
 function starsHTML(n){ return [0,1,2,3,4].map(k => { const f = Math.max(0, Math.min(1, n - k))*100; return `<span class="sp" style="--f:${f}%">★</span>`; }).join(""); }
 function paintStars(el, n){ el.innerHTML = starsHTML(n); el.setAttribute("aria-label", `${String(n).replace(".",",")} z 5`); }
 const fmtStars = n => (Math.round(n*10)/10).toString().replace(".",",");
@@ -2349,6 +2488,20 @@ function renderPaper(){
     `<div class="foot">Klepni na snímek, který chceš fotit.</div><button type="button" class="go" id="paperGo">K oku a fotit ▸</button>`;
   box.querySelectorAll(".item").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); st.shot = +b.dataset.i; renderShots(); }));
   $("paperGo").addEventListener("click", e => { e.stopPropagation(); setView("eye"); });
+}
+var capByLens = {};
+function renderBag(){
+  const box = $("bag"); if (!box) return;
+  box.innerHTML = `<h4>Brašna <span>Na foťáku: ${st.lens.name}</span></h4><div class="bag-grid">` + LENSES.map(l => { const f = lensFit(l); return `<button type="button" class="slot${l === st.lens ? " on" : ""}" data-id="${l.id}"><b>${l.name}</b><span>${l.desc}</span><em class="${f.c}">${f.t}</em></button>`; }).join("") + `</div>`;
+  box.querySelectorAll(".slot").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); mountLens(LENSES.find(l => l.id === b.dataset.id)); }));
+}
+function mountLens(l, quiet){
+  if (l === st.lens) return;
+  capByLens[st.lens.id] = st.cap;
+  const prev = FL(); st.lens = l; store.set("hl-lens", l.id);
+  st.fi = l.focals.reduce((b,f,i) => Math.abs(f-prev) < Math.abs(l.focals[b]-prev) ? i : b, 0); st.fiView = st.fi;
+  buildDials(); setCap(capByLens[l.id] !== false); refresh(); renderBag(); lensPicks();
+  if (!quiet){ click(0); toast(`Nasazený ${l.name}.`); }
 }
 function renderShots(){
   renderPaper();
@@ -2374,7 +2527,7 @@ function showResult(url, res, img){
   $("resExif").textContent = `${st.body.name} · ${st.lens.name} · ${SHUTTERS[st.ti].l} s · ${fmtN(N())} · ISO ${ISO()} · ${FL()} mm · ostření ${fmtD(st.focus)}`;
   const icon = {ok:"✓", warn:"!", no:"✕"};
   $("resChecks").innerHTML = res.checks.map(c => `<li><span class="ic ${c.s}">${icon[c.s]}</span><span class="k">${c.k}${c.d ? ` <span style="letter-spacing:0">${String(c.d).replace(".",",")}★</span>` : ""}</span><span class="t">${c.t}</span></li>`).join("");
-  if (res.stars > best[i]){ best[i] = res.stars; bestImg[i] = url; store.set(`hl-l${L.id}-${res.shot.id}`, res.stars); }
+  if (res.stars > best[i]){ best[i] = res.stars; bestImg[i] = url; store.set(`hl-${L.store}-${res.shot.id}`, res.stars); }
   else if (res.stars && res.stars === best[i] && !bestImg[i]) bestImg[i] = url;
   const sw = $("resSwitch");
   if (res.switchedFrom !== undefined){ sw.hidden = false; sw.innerHTML = `<b style="color:var(--amber)">Přepnuto na snímek ${i+1}.</b> Na shot listu jsi měl vybraný „${L.shots[res.switchedFrom].name}“, ale fotka jasně plní „${res.shot.name}“.`; }
@@ -2400,12 +2553,12 @@ $("setBtn").onclick = () => { $("result").hidden = true; endReview(); setView("s
 vf.appendChild($("result"));
 $("lessonBtn").onclick = () => { $("intro").hidden = false; $("startBtn").textContent = "Zpět k focení"; requestAnimationFrame(lensScrollUI); };
 let started = false;
-const LV_ART = ["🌼", "🏛️", "🙂"];
+const LV_ART = ["🏛️", "🌼", "🙂"];
 function renderLevels(){
   $("lvGrid").innerHTML = LEVELS.map((lv, i) => {
-    const sc = lv.shots.map(sh => +store.get(`hl-l${lv.id}-${sh.id}`) || 0), done = sc.filter(x => x > 0).length;
+    const sc = lv.shots.map(sh => +store.get(`hl-${lv.store}-${sh.id}`) || 0), done = sc.filter(x => x > 0).length;
     const avg = sc.reduce((a,b) => a+b, 0)/sc.length;
-    return `<button type="button" class="lv" data-i="${i}"><span class="art" aria-hidden="true">${LV_ART[i]}</span><span class="no">LEVEL ${lv.id}</span><b>${lv.title}</b><span class="pl">${lv.place}</span><p>${lv.story.split(". ")[0]}.</p>
+    return `<button type="button" class="lv" data-i="${i}"><span class="art" aria-hidden="true">${LV_ART[i]}</span><span class="no">LEVEL ${i+1}</span><b>${lv.title}</b><span class="pl">${lv.place}</span><p>${lv.story.split(". ")[0]}.</p>
       <span class="lvst"><span class="stars">${starsHTML(avg)}</span> <span class="keys">${done}/${lv.shots.length} snímků</span></span></button>`;
   }).join("");
   $("lvGrid").querySelectorAll(".lv").forEach(b => b.addEventListener("click", () => { setLevel(+b.dataset.i); $("levels").hidden = true; $("intro").hidden = false; requestAnimationFrame(lensScrollUI); }));
@@ -2420,11 +2573,13 @@ function setLevel(i){
   L = LEVELS[i]; st.shot = 0;
   if (L.scene === "city") buildCity();
   if (L.model) buildModel();
-  best = L.shots.map(sh => +store.get(`hl-l${L.id}-${sh.id}`) || 0); bestImg = [];
-  setCap(true);
+  best = L.shots.map(sh => +store.get(`hl-${L.store}-${sh.id}`) || 0); bestImg = [];
+  for (const k in capByLens) delete capByLens[k];
+  st.evc = 0; st.pshift = 0; st.mode = "M";
+  setCap(true); st.wbi = WB_PRESETS.findIndex(w => w.id === L.start.WB);
   st.ni = APERTURES.indexOf(L.start.N); st.ti = SHUTTERS.findIndex(x => x.l === L.start.T); st.ii = ISOS.indexOf(L.start.ISO); st.focus = L.start.D;
   applyStyle(style);
-  fillIntro(); lensPicks(); renderShots(); refresh();
+  fillIntro(); lensPicks(); renderShots(); setMode("M");
   $("result").hidden = true; if (typeof endReview === "function" && camS.review) endReview();
   started = false; st.ready = false; arriveT = 0;
   camPos.set(...L.spawn.from); st.yaw = L.spawn.yaw; st.pitch = -0.05; st.roll = 0; setHeight(1.62); baseY = 1.62;
@@ -2451,13 +2606,15 @@ $("startBtn").onclick = () => { if (matchMedia("(pointer:coarse)").matches) goFu
 renderLevels(); fillIntro();
 
 st.fi = st.lens.focals.reduce((b,f,i) => Math.abs(f-50) < Math.abs(st.lens.focals[b]-50) ? i : b, 0);
+if (L.scene === "city") buildCity();
+if (L.model) buildModel();
 resize();
 buildDials();
 applyStyle(style);
 refresh();
 camPos.set(0, 1.62, 7.5); st.pitch = -0.05; st.view = "walk"; vf.dataset.view = "walk"; $("camHelp").textContent = "";
 requestAnimationFrame(loop);
-window.__hl = {st, camPos, applyStyle, refresh, setView, setLevel, setCap, skip(){ $("intro").hidden = true; $("levels").hidden = true; setCap(false); arriveT = 0; camPos.set(0,0.55,0); st.pitch = -0.2; st.ready = true; $("arrive").style.opacity = 0; setCrouch(true); setView("eye"); }};
+window.__hl = {st, camPos, applyStyle, refresh, setView, setLevel, setCap, setMode, mountLens:id => mountLens(LENSES.find(l => l.id === id)), expOffset, skip(){ $("intro").hidden = true; $("levels").hidden = true; setCap(false); arriveT = 0; camPos.set(0,0.55,0); st.pitch = -0.2; st.ready = true; $("arrive").style.opacity = 0; setCrouch(true); setView("eye"); }};
 })();
 </script>
 

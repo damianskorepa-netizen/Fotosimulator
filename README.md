@@ -6,16 +6,18 @@ Hra, ve které se učíš fotit v manuálu: clona, čas, ISO, ostření a kompoz
 
 Nejlépe se hraje na mobilu na šířku.
 
-### Level 1 – Hloubka ostrosti
-Dokaž zlým učitelům, že hloubku ostrosti ovládáš: jeden snímek se vším ostrým, druhý jen s ostrou kytkou. Hodnotí se expozice, šum, chvění, ostrost i kompozice (0–5 ★).
+### Level 1 – Expozice a pohyb
+Ulice ve městě s chodci a auty, foťák na začátku úplně rozházený. Shot list: správná expozice včetně vyvážení bílé, zamražený pohyb, rozmazaný pohyb na 1/30 s. Odemčené režimy P, S, A, M a korekce expozice.
 
-## Level 2 – Expozice
-Ulice ve městě, okrový dům a chodci. Jediný úkol: správná expozice (±0,7 EV).
+## Level 2 – Hloubka ostrosti
+Louka u lesa: všechno ostré a jen kytka ostrá.
 
 ## Level 3 – Portrét a ohnisko
-Model na louce. Lichotivý portrét bez zkreslení a karikatura širokým úhlem zblízka.
+Model na louce: extrém širokoúhlého skla, extrém dlouhého skla a ideální portrét. Objektivy se mění v brašně.
 
 ## Ovládání
 - **1 · Procházet** – joystick, dřep
 - **2 · Nastavit** – 3D foťák: přední volič = clona, zadní = čas, ISO, prsteny ostření a zoomu
-- **3 · Hledáček** – ostření, zoom, clona, čas, test clony, lupa, naklánění, spoušť
+- **3 · Hledáček** – ostření, zoom, clona, čas, test clony, lupa, naklánění, výška, spoušť
+- **4 · Brašna** – výměna objektivů
+- **5 · Shot list** – výběr snímku
