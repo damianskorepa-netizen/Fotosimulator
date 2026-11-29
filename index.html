@@ -289,7 +289,7 @@ button{font:inherit;color:inherit}
 #intro .menu-card{width:100%;max-width:1180px;margin:0 auto;height:100%;max-height:none;border:0;border-radius:0;background:transparent;overflow:hidden;
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;
   padding:max(20px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
-.menu-left,.menu-right{min-width:0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.menu-left,.menu-right{min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:12px}
 .menu-left{justify-content:center}
 .menu-left h2{font-size:clamp(26px,4vw,44px);line-height:1.05;letter-spacing:-.01em}
 .menu-left .shotlist{font-size:16px}
@@ -302,6 +302,22 @@ button{font:inherit;color:inherit}
 .picks.hscroll .pick{flex:0 0 172px;scroll-snap-align:start;min-height:112px;background:linear-gradient(160deg,#2a2e34,#1d2024);border-radius:12px;padding:10px 12px}
 .picks.hscroll .pick b{font-size:16px}
 .picks.hscroll .pick[aria-pressed="true"]{background:linear-gradient(160deg,#3a2c14,#22201b)}
+.pick-group h3 .cnt{color:var(--amber);letter-spacing:.04em;text-transform:none;font-weight:600}
+.hs-wrap{position:relative;min-width:0}
+.hs-wrap .picks.hscroll{scrollbar-width:none}
+.hs-wrap .picks.hscroll::-webkit-scrollbar{display:none}
+.hs-wrap.more-r .picks.hscroll{mask-image:linear-gradient(to right,#000 78%,transparent);-webkit-mask-image:linear-gradient(to right,#000 78%,transparent)}
+.hs-wrap.more-l.more-r .picks.hscroll{mask-image:linear-gradient(to right,transparent,#000 14%,#000 78%,transparent);-webkit-mask-image:linear-gradient(to right,transparent,#000 14%,#000 78%,transparent)}
+.hs-wrap.more-l:not(.more-r) .picks.hscroll{mask-image:linear-gradient(to right,transparent,#000 14%);-webkit-mask-image:linear-gradient(to right,transparent,#000 14%)}
+.hs-btn{position:absolute;top:50%;transform:translateY(-60%);z-index:2;width:40px;height:40px;border-radius:50%;border:1px solid var(--amber);background:#2c2418;color:var(--amber);font-size:24px;line-height:1;cursor:pointer;display:none;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.hs-btn.prev{left:2px} .hs-btn.next{right:2px}
+.hs-wrap.more-l .hs-btn.prev,.hs-wrap.more-r .hs-btn.next{display:block}
+.hs-wrap.more-r .hs-btn.next{animation:nudge 1.6s ease-in-out 3}
+@keyframes nudge{0%,100%{transform:translate(0,-60%)}50%{transform:translate(4px,-60%)}}
+@media (prefers-reduced-motion:reduce){.hs-wrap.more-r .hs-btn.next{animation:none}}
+.hs-dots{display:flex;gap:6px;justify-content:center}
+.hs-dots i{width:7px;height:7px;border-radius:50%;background:#3a3f46}
+.hs-dots i.on{background:var(--amber)}
 .primary.big{align-self:flex-start;font-size:20px;padding:14px 30px;border-radius:12px;margin-top:4px;box-shadow:0 4px 0 #8a5a14}
 .primary.big:active{transform:translateY(3px);box-shadow:0 1px 0 #8a5a14}
 @media (max-height:520px) and (orientation:landscape){
@@ -467,7 +483,14 @@ button{font:inherit;color:inherit}
     </div>
     <div class="menu-right">
       <div class="pick-group"><h3>Tělo</h3><div class="picks hscroll" id="bodyPicks"></div></div>
-      <div class="pick-group"><h3>Objektiv</h3><div class="picks hscroll" id="lensPicks"></div></div>
+      <div class="pick-group"><h3>Objektiv <span class="cnt" id="lensCount"></span></h3>
+        <div class="hs-wrap" id="lensWrap">
+          <button type="button" class="hs-btn prev" aria-label="Předchozí objektivy">‹</button>
+          <div class="picks hscroll" id="lensPicks"></div>
+          <button type="button" class="hs-btn next" aria-label="Další objektivy">›</button>
+        </div>
+        <div class="hs-dots" id="lensDots"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -1553,12 +1576,32 @@ function picks(el, list, current, onPick, fit){
   el.querySelectorAll(".pick").forEach(b => b.onclick = () => { onPick(list.find(x => x.id === b.dataset.id)); el.querySelectorAll(".pick").forEach(p => p.setAttribute("aria-pressed", p === b)); });
 }
 picks($("bodyPicks"), BODIES, () => st.body, b => { st.body = b; store.set("hl-body", b.id); lensPicks(); refresh(); });
+function lensScrollUI(){
+  const wrap = $("lensWrap"), sc = $("lensPicks"), cards = [...sc.children];
+  $("lensCount").textContent = `· ${cards.length} na výběr`;
+  const upd = () => {
+    const max = sc.scrollWidth - sc.clientWidth;
+    wrap.classList.toggle("more-l", sc.scrollLeft > 4);
+    wrap.classList.toggle("more-r", sc.scrollLeft < max - 4);
+    const first = sc.getBoundingClientRect().left;
+    $("lensDots").innerHTML = cards.map(c => { const r = c.getBoundingClientRect(); const vis = r.right > first + 20 && r.left < first + sc.clientWidth - 20; return `<i class="${vis ? "on" : ""}"></i>`; }).join("");
+  };
+  if (!sc.dataset.wired){
+    sc.dataset.wired = 1;
+    sc.addEventListener("scroll", upd, {passive:true});
+    window.addEventListener("resize", upd);
+    wrap.querySelector(".prev").addEventListener("click", () => sc.scrollBy({left:-sc.clientWidth*0.8, behavior:"smooth"}));
+    wrap.querySelector(".next").addEventListener("click", () => sc.scrollBy({left:sc.clientWidth*0.8, behavior:"smooth"}));
+  }
+  requestAnimationFrame(upd);
+}
 function lensPicks(){
   picks($("lensPicks"), LENSES, () => st.lens, l => {
     const prev = FL(); st.lens = l; store.set("hl-lens", l.id);
     st.fi = l.focals.reduce((b,f,i) => Math.abs(f-prev) < Math.abs(l.focals[b]-prev) ? i : b, 0); st.fiView = st.fi;
     buildDials(); refresh();
   }, lensFit);
+  lensScrollUI();
 }
 lensPicks();
 
@@ -1910,7 +1953,7 @@ function renderHud(){
   $("hudShot").innerHTML = `${st.shot+1}/${L.shots.length} · ${sh.name} <span>${[0,1,2,3,4].map(k => `<span class="${k < best[st.shot] ? "on" : ""}">★</span>`).join("")}</span>`;
 }
 $("hudShot").addEventListener("click", e => { e.stopPropagation(); st.shot = (st.shot+1) % L.shots.length; renderShots(); });
-$("hudLesson").addEventListener("click", e => { e.stopPropagation(); $("intro").hidden = false; $("startBtn").textContent = "Zpět k focení"; });
+$("hudLesson").addEventListener("click", e => { e.stopPropagation(); $("intro").hidden = false; requestAnimationFrame(lensScrollUI); $("startBtn").textContent = "Zpět k focení"; });
 renderShots();
 function showResult(url, res, img){
   const i = st.shot;
@@ -1943,7 +1986,7 @@ function endReview(){ vf.classList.remove("review"); camS.review = false; camS.r
 $("againBtn").onclick = () => { $("result").hidden = true; endReview(); setView("eye"); };
 $("setBtn").onclick = () => { $("result").hidden = true; endReview(); setView("set"); };
 vf.appendChild($("result"));
-$("lessonBtn").onclick = () => { $("intro").hidden = false; $("startBtn").textContent = "Zpět k focení"; };
+$("lessonBtn").onclick = () => { $("intro").hidden = false; $("startBtn").textContent = "Zpět k focení"; requestAnimationFrame(lensScrollUI); };
 let started = false;
 $("startBtn").onclick = () => { $("intro").hidden = true; if (!started){ started = true; arriveT = performance.now(); } };
 
