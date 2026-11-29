@@ -342,6 +342,12 @@ button{font:inherit;color:inherit}
 .pick[aria-pressed="true"]{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
 .pick em{font-style:normal;font-size:12px;line-height:1.35;margin-top:3px}
 .pick em.best{color:var(--good)} .pick em.ok{color:var(--muted)} .pick em.bad{color:var(--bad)}
+.gameover{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(circle,rgba(120,10,10,.75),rgba(10,0,0,.94));text-align:center;padding:24px;animation:goin .35s ease-out}
+.gameover div{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:520px}
+.gameover b{font-size:clamp(28px,6vw,52px);color:#fff;letter-spacing:.02em}
+.gameover span{font-family:var(--mono);font-size:clamp(20px,4vw,34px);color:#ff3b30;font-weight:700;letter-spacing:.2em}
+.gameover p{margin:0;color:#f1d9d6;line-height:1.45}
+@keyframes goin{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
 .rotate-block{display:none}
 @media (orientation:portrait) and (pointer:coarse){
   html.lo .rotate-block{display:grid;position:fixed;inset:0;z-index:100;place-items:center;background:#111315;color:var(--ink);text-align:center;padding:24px}
@@ -606,6 +612,7 @@ button{font:inherit;color:inherit}
     <div class="menu-right">
       <div class="pick-group"><h3>Tělo</h3><div class="picks hscroll" id="bodyPicks"></div></div>
       <div class="pick-group"><h3>Objektiv <span class="cnt" id="lensCount"></span></h3>
+        <p class="keys bagnote">Vyber, s čím začneš. Všechny objektivy máš s sebou v brašně (pohled 4) a během focení je můžeš kdykoli vyměnit.</p>
         <div class="hs-wrap" id="lensWrap">
           <button type="button" class="hs-btn prev" aria-label="Předchozí objektivy">‹</button>
           <div class="picks hscroll" id="lensPicks"></div>
@@ -617,6 +624,7 @@ button{font:inherit;color:inherit}
   </div>
 </div>
 
+<div class="gameover" id="gameOver" hidden><div><b>Pozor na auta!</b><span>GAME OVER</span><p>Přejelo tě auto. Silnici přecházej opatrně a dívej se kolem sebe, ne jen do hledáčku.</p><button type="button" class="primary" id="goBtn">Zkusit znovu</button></div></div>
 <div class="rotate-block" id="rotateBlock"><div><div class="ph">📱</div><b>Otoč telefon na šířku</b><span>Hledáček se hraje jen na šířku.</span></div></div>
 <div class="fullphoto" id="fullPhoto" hidden><img id="fullImg" alt="Tvoje fotka v plné velikosti"><button type="button" id="fullClose" aria-label="Zavřít">✕</button></div>
 
@@ -662,7 +670,7 @@ const BODIES = [
 const snapN = v => APERTURES.find(a => a >= v - 0.05) || 22;
 const LENSES = [
   {id:"50",   name:"50 mm f/1,8",       desc:"Pevné, světelné, univerzální.", focals:[50], minN:() => 1.8},
-  {id:"85",   name:"85 mm f/1,4",       desc:"Portrétní sklo.", focals:[85], minN:() => 1.4},
+  {id:"35",   name:"35 mm f/1,4",       desc:"Pevné reportážní sklo, světelné.", focals:[35], minN:() => 1.4},
   {id:"8512", name:"85 mm f/1,2",       desc:"Extrémně světlé portrétní sklo.", focals:[85], minN:() => 1.2},
   {id:"1424", name:"14–24 mm f/2,8",    desc:"Ultraširoký zoom na krajinu a interiéry.", focals:[14,16,18,20,24], minN:() => 2.8},
   {id:"2470", name:"24–70 mm f/2,8",    desc:"Profi zoom se stálou clonou.", focals:[24,28,35,50,70], minN:() => 2.8},
@@ -1381,7 +1389,17 @@ function clampWalk(){
   pushOut(0.1, -1.3, 0.35);
 }
 const keys = {};
-let lastT = 0, baseY = 1.62, capEyeT = 0;
+let lastT = 0, baseY = 1.62, capEyeT = 0, crashed = false;
+function crash(){
+  crashed = true; st.ready = false; for (const k in keys) keys[k] = false; joyV.x = joyV.y = 0;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const len = 0.5, buf = audio.createBuffer(1, audio.sampleRate*len, audio.sampleRate), d = buf.getChannelData(0);
+    for (let i=0;i<d.length;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/d.length, 2);
+    const src = audio.createBufferSource(), g = audio.createGain(); g.gain.value = 0.9; src.buffer = buf; src.connect(g).connect(audio.destination); src.start();
+  } catch(e){}
+  $("gameOver").hidden = false; $("goBtn").focus();
+}
 const joyV = {x:0, y:0}, walkV = {f:0, s:0}, bob = {phase:0, amt:0};
 let hjoyV = 0;
 function loop(time){
@@ -1413,6 +1431,9 @@ function loop(time){
   // a capped lens shows black; after 3 s at the eye, warn in red
   if (st.view === "eye" && st.cap && st.ready){ if (!capEyeT) capEyeT = time; $("capWarn").hidden = time - capEyeT < 3000; }
   else { capEyeT = 0; $("capWarn").hidden = true; }
+  if (L.scene === "city" && st.ready && !crashed){
+    for (const c of cars){ if (Math.abs(camPos.x - c.g.position.x) < 2.4 && Math.abs(camPos.z - c.z) < 1.15){ crash(); break; } }
+  }
   if (exposing){ exposing.poses.push(poseNow(time)); if (time - exposing.t0 >= exposing.T) finishExposure(time); }
   render(time);
   requestAnimationFrame(loop);
@@ -1586,10 +1607,10 @@ const btnLabel = (txt, w=128) => new THREE.MeshBasicMaterial({map:cnv(w, 64, (g,
 let lensG = null, focusRing = null, zoomRing = null, lensCap = null;
 // [length from the mount, radius] in cm, after real Z-mount lenses (24-70 kept a bit shorter than the real 142 mm)
 // [length from the mount, barrel radius] in cm after real Z-mount lenses, plus a shape that tells the type at a glance
-const LENS_GEO = {"50":[8.6,3.8],"85":[9.9,3.75],"8512":[14.1,5.1],"1424":[12.5,4.0],"2470":[12.6,4.45],"kit":[6.2,3.3],"70200":[22,4.45]};
+const LENS_GEO = {"50":[8.6,3.8],"35":[8.6,3.7],"8512":[14.1,5.1],"1424":[12.5,4.0],"2470":[12.6,4.45],"kit":[6.2,3.3],"70200":[22,4.45]};
 const LENS_SHAPE = {
   "50":   {type:"prime", front:3.8},
-  "85":   {type:"prime", front:3.85},
+  "35":   {type:"prime", front:3.75},
   "8512": {type:"prime", front:5.3},
   "1424": {type:"wide",  front:4.9},
   "2470": {type:"zoom",  front:4.45},
@@ -2738,6 +2759,10 @@ if (fsOK){
 }
 $("startBtn").onclick = () => { if (matchMedia("(pointer:coarse)").matches) goFullscreen(); $("intro").hidden = true; if (!started){ started = true; arriveT = performance.now(); } };
 renderLevels(); fillIntro();
+$("goBtn").addEventListener("click", () => {
+  $("gameOver").hidden = true; crashed = false;
+  setLevel(LEVELS.indexOf(L)); started = true; arriveT = performance.now();
+});
 
 st.fi = st.lens.focals.reduce((b,f,i) => Math.abs(f-50) < Math.abs(st.lens.focals[b]-50) ? i : b, 0);
 if (L.scene === "city") buildCity();
