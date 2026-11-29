@@ -1216,15 +1216,16 @@ const lever = at(rbox(1.0, 0.24, 0.6, 0.1, MAT.btn), 6.3, 4.0, -3.4); rig.add(le
 const shutterBtn = tagCtl(at(cylY(0.58, 0.4, MAT.metal), 5.35, 4.28, -3.55), "shutter"); rig.add(shutterBtn);
 const recBtn = tagCtl(at(cylY(0.32, 0.22, MAT.red), 4.35, 3.88, -2.05), "rec"); rig.add(recBtn);
 const isoBtn = tagCtl(at(rbox(1.7, 0.4, 1.05, 0.16, MAT.btn.clone()), 3.35, 3.9, 1.05), "iso"); rig.add(isoBtn);
-const evBtn = tagCtl(at(rbox(1.05, 0.32, 0.7, 0.12, MAT.btn), 6.05, 3.86, 0.95), "ev"); rig.add(evBtn);
-const wbBtn = tagCtl(at(rbox(1.0, 0.32, 0.7, 0.12, MAT.btn), -2.95, 3.86, 1.6), "wb"); rig.add(wbBtn);
+const evBtn = tagCtl(at(rbox(1.0, 0.32, 0.7, 0.12, MAT.btn), 6.2, 3.86, 0.95), "ev"); rig.add(evBtn);
+const wbBtn = tagCtl(at(rbox(1.25, 0.4, 1.05, 0.16, MAT.btn), 4.95, 3.9, 1.05), "wb"); rig.add(wbBtn);
 const dofBtn3 = tagCtl(at(cylZ(0.36, 0.3, MAT.btn.clone(), 24), 3.75, -1.5, -2.45), "dof"); rig.add(dofBtn3);
 const btnLabel = (txt, w=128) => new THREE.MeshBasicMaterial({map:cnv(w, 64, (g,W,H) => { g.fillStyle = "#e2ded6"; g.font = "bold 40px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, W/2, H/2+2); }), transparent:true});
-[["ISO", 3.35, 1.05, 1.25, 0.62, 4.11], ["±", 6.05, 0.95, 0.8, 0.4, 4.03], ["WB", -2.95, 1.6, 0.8, 0.4, 4.03]].forEach(([t,x,z,w,h,y]) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), btnLabel(t)); p.geometry.rotateX(-Math.PI/2); rig.add(at(p, x, y, z)); });
+[["ISO", 3.35, 1.05, 1.25, 0.62, 4.11], ["±", 6.2, 0.95, 0.8, 0.4, 4.03], ["WB", 4.95, 1.05, 1.0, 0.5, 4.11]].forEach(([t,x,z,w,h,y]) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), btnLabel(t)); p.geometry.rotateX(-Math.PI/2); rig.add(at(p, x, y, z)); });
 
 /* lens (rebuilt when the lens changes) */
 let lensG = null, focusRing = null, zoomRing = null;
-const LENS_GEO = {"50":[7,3.45],"85":[9.6,3.7],"8512":[10.5,4.3],"1424":[12.6,4.45],"2470":[12.6,4.1],"kit":[7.6,3.4],"70200":[20,4.15]};
+// [length from the mount, radius] in cm, after real Z-mount lenses (24-70 kept a bit shorter than the real 142 mm)
+const LENS_GEO = {"50":[8.6,3.8],"85":[9.9,3.75],"8512":[14.1,5.1],"1424":[12.5,4.45],"2470":[12.6,4.45],"kit":[6.2,3.5],"70200":[22,4.45]};
 const pOf = d => d >= 999 ? 0 : 1/Math.sqrt(d);
 const FK = 0.2; // fraction of the circumference per unit of 1/sqrt(distance)
 function ringTex(labels, ridgeFrac, h = 160){
@@ -1268,7 +1269,7 @@ function buildLens(){
 /* floating labels */
 const LABELS = [
   ["front","přední volič · clona", [2.2, 0.6, -1.2]], ["rear","zadní volič · čas", [0.4, 0.9, 0.6]],
-  ["focus","prsten ostření", [-4.2, 1.2, 0]], ["zoom","zoom", [-4.2, 1.2, 0]], ["iso","ISO", [0, 0.9, 0]],
+  ["focus","prsten ostření", [-4.2, 1.2, 0]], ["zoom","zoom", [-4.2, 1.2, 0]], ["iso","ISO", [0, 0.9, 0]], ["wb","WB", [0, 0.9, 0]],
   ["shutter","spoušť", [1.2, 1.4, 0.6]], ["mode","režim (zamčeno)", [0, 1.1, 0]]
 ];
 const labelEls = LABELS.map(([k, t]) => {
