@@ -2,7 +2,7 @@
 
 Hra, ve které se učíš fotit v manuálu: clona, čas, ISO, ostření a kompozice v 3D scéně.
 
-**Hrát:** https://damianskorepa-netizen.github.io/fotosimulator/
+**Hrát:** https://damianskorepa-netizen.github.io/Fotosimulator/
 
 Nejlépe se hraje na mobilu na šířku.
 
