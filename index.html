@@ -169,7 +169,8 @@ button{font:inherit;color:inherit}
   .hud #hudShot span span{color:#4a5058}
   .hud #hudShot span span.on{color:var(--amber)}
   .vf[data-view="eye"] .hud{display:none}
-  .campresets{left:max(8px,env(safe-area-inset-left,0px));top:auto;bottom:max(8px,env(safe-area-inset-bottom,0px));max-width:58%}
+  .campresets{left:max(8px,env(safe-area-inset-left,0px));top:max(6px,env(safe-area-inset-top,0px));bottom:auto;max-width:min(32%,calc(50% - 150px))}
+  .campresets button{padding:6px 9px;font-size:13px}
   .walkpad{left:max(14px,env(safe-area-inset-left,0px));bottom:max(14px,env(safe-area-inset-bottom,0px))}
   .vf #result{inset:max(8px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) 56px auto;width:min(360px,44%);height:auto}
   .vf .toast{top:48px}
@@ -1451,7 +1452,9 @@ function loop(time){
     st.yaw = sp.yaw; st.pitch = -0.05 + (sp.pitch + 0.05)*e;
     if (k >= 1){ arriveT = 0; st.ready = true; $("arrive").style.opacity = 0; setView("walk"); }
   } else if (st.ready && (st.view === "walk" || st.view === "eye")){
-    let fw = (keys.f?1:0) - (keys.b?1:0) + joyV.y, sd = (keys.r?1:0) - (keys.l?1:0) + joyV.x;
+    // camera turned vertical at the eye: the phone is turned too, so the joystick follows the picture
+    const vj = st.vertical && st.view === "eye", jf = vj ? joyV.x : joyV.y, js = vj ? -joyV.y : joyV.x;
+    let fw = (keys.f?1:0) - (keys.b?1:0) + jf, sd = (keys.r?1:0) - (keys.l?1:0) + js;
     const m = Math.hypot(fw, sd); if (m > 1){ fw /= m; sd /= m; }
     const hk = Math.max(0, Math.min(1, (st.height - 0.3)/1.32));
     const vmax = st.height < 0.3 ? 0.5 : 1.1 + 2.1*hk*hk;
