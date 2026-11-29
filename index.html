@@ -149,6 +149,8 @@ button{font:inherit;color:inherit}
   .eshutter{right:max(1%,env(safe-area-inset-right,0px));bottom:max(6%,env(safe-area-inset-bottom,0px));width:min(10%,84px)}
   .vf .eloupe{left:12%;right:auto;bottom:auto;top:max(4%,env(safe-area-inset-top,0px))}
   .vf .elean{bottom:auto;top:max(4%,env(safe-area-inset-top,0px));left:auto;right:12%;transform:none}
+  .vf .hpad{right:12%;bottom:max(6%,env(safe-area-inset-bottom,0px))}
+  .vf .hjoy{height:96px;width:56px}
   .vf .elean button{min-width:34px;padding:5px 6px}
   .vf .elean #leanVal{min-width:50px}
   .edof{left:max(1%,env(safe-area-inset-left,0px));bottom:max(8%,env(safe-area-inset-bottom,0px));width:min(10%,76px)}
@@ -173,6 +175,13 @@ button{font:inherit;color:inherit}
 .joy{position:relative;width:118px;height:118px;border-radius:50%;background:radial-gradient(circle,rgba(17,19,21,.35) 0 55%,rgba(17,19,21,.6) 56%);border:2px solid rgba(255,255,255,.22);touch-action:none;cursor:grab}
 .knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a4f57,#24272b);border:2px solid rgba(242,169,59,.7);box-shadow:0 2px 6px rgba(0,0,0,.5);transition:transform .12s ease-out}
 .joy.on .knob{transition:none}
+.hpad{position:absolute;z-index:4;right:12%;bottom:14%;display:flex;flex-direction:column;align-items:center;gap:4px}
+.hjoy{position:relative;width:64px;height:110px;border-radius:32px;background:rgba(17,19,21,.5);border:2px solid rgba(255,255,255,.22);touch-action:none;cursor:ns-resize}
+.hjoy .knob{width:40px;height:40px;margin:-20px 0 0 -20px}
+.hjoy.on .knob{transition:none}
+.hjoy .hup,.hjoy .hdn{position:absolute;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted);pointer-events:none}
+.hjoy .hup{top:4px} .hjoy .hdn{bottom:4px}
+.hval{font-family:var(--mono);font-size:12px;color:var(--amber);background:rgba(17,19,21,.75);padding:1px 6px;border-radius:5px;font-variant-numeric:tabular-nums}
 .walkpad button{border:1px solid var(--line);background:rgba(17,19,21,.75);border-radius:8px;cursor:pointer;touch-action:none;font-size:14px}
 .walkpad .crouch{width:64px;height:48px;font-size:14px;font-weight:600}
 .walkpad .crouch.on{border-color:var(--amber);color:var(--amber)}
@@ -184,6 +193,7 @@ button{font:inherit;color:inherit}
 .vf.review .cam-labels,.vf.nolabels .cam-labels{display:none}
 .eyectl{display:none}
 .vf[data-view="eye"] .eyectl{display:block}
+.vf[data-view="eye"] .elean{bottom:auto;top:5%}
 .es{position:absolute;z-index:4;width:6%;min-width:34px;display:grid;place-items:center;cursor:ns-resize;touch-action:none;border-radius:8px;
   background:repeating-linear-gradient(180deg,#1b1d20 0 5px,#2e3238 5px 9px);border:1px solid #3a3f46}
 .es:focus-visible{outline:2px solid var(--amber)}
@@ -200,7 +210,7 @@ button{font:inherit;color:inherit}
 .eshutter:active,.eshutter.press{transform:translateY(3px);box-shadow:0 1px 0 #090a0b}
 .edof{position:absolute;z-index:4;left:.5%;bottom:14%;width:max(6%,58px);aspect-ratio:1;border-radius:12px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;
   border:1px solid #454a51;background:#24272b;color:var(--ink);font-weight:700;font-size:12px;line-height:1.15}
-.eloupe{position:absolute;z-index:4;right:9%;bottom:13%;border:1px solid #454a51;background:rgba(17,19,21,.8);color:var(--ink);font-weight:700;font-size:13px;border-radius:8px;padding:7px 12px;cursor:pointer}
+.eloupe{position:absolute;z-index:4;left:26%;bottom:13%;border:1px solid #454a51;background:rgba(17,19,21,.8);color:var(--ink);font-weight:700;font-size:13px;border-radius:8px;padding:7px 12px;cursor:pointer}
 .elean{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:13%;display:flex;gap:4px;background:rgba(17,19,21,.75);border:1px solid #454a51;border-radius:10px;padding:3px}
 .elean button{border:0;background:none;color:var(--ink);font-weight:700;font-size:16px;min-width:40px;padding:6px 8px;border-radius:7px;cursor:pointer;touch-action:none;font-variant-numeric:tabular-nums}
 .elean #leanVal{font-family:var(--mono);font-size:13px;min-width:56px}
@@ -409,6 +419,10 @@ button{font:inherit;color:inherit}
       <div class="es right r1" data-c="front" tabindex="0" role="slider" aria-label="Přední volič, clona"><span>clona<br><small>přední volič</small></span></div>
       <div class="es right r2" data-c="rear" tabindex="0" role="slider" aria-label="Zadní volič, čas"><span>čas<br><small>zadní volič</small></span></div>
       <button type="button" class="eshutter" id="eyeShutter" aria-label="Spoušť – vyfotit"></button>
+      <div class="hpad" id="hpad" aria-label="Výška foťáku: táhni nahoru a dolů">
+        <div class="hjoy" id="hjoy"><span class="hup">▲</span><div class="knob" id="hknob"></div><span class="hdn">▼</span></div>
+        <div class="hval" id="hval">1,62 m</div>
+      </div>
       <button type="button" class="edof" id="eyeDof" aria-label="Test clony – drž">Test<br>clony</button>
       <button type="button" class="eloupe" id="eyeLoupe" aria-pressed="false">Lupa 3×</button>
       <div class="elean" id="elean">
@@ -517,7 +531,7 @@ const st = {
   ti: SHUTTERS.findIndex(s => s.l === L.start.T),
   ii: ISOS.indexOf(L.start.ISO),
   fi: 0, focus: L.start.D,
-  yaw: 0.06, pitch: -0.2, ready:false, shot:0, roll:0, tripod:false
+  yaw: 0.06, pitch: -0.2, ready:false, shot:0, roll:0, tripod:false, height:1.62
 };
 const N = () => APERTURES[st.ni];
 const T = () => SHUTTERS[st.ti].t;
@@ -959,6 +973,7 @@ const accMat = new THREE.ShaderMaterial({
 const keys = {};
 let lastT = 0, baseY = 1.62;
 const joyV = {x:0, y:0}, walkV = {f:0, s:0}, bob = {phase:0, amt:0};
+let hjoyV = 0;
 function loop(time){
   const dt = Math.min(0.05, (time - lastT)/1000 || 0); lastT = time;
   st.fiView = st.fiView === undefined ? st.fi : st.fiView + (st.fi - st.fiView)*Math.min(1, dt*14);
@@ -970,7 +985,8 @@ function loop(time){
   } else if (st.ready && (st.view === "walk" || st.view === "eye")){
     let fw = (keys.f?1:0) - (keys.b?1:0) + joyV.y, sd = (keys.r?1:0) - (keys.l?1:0) + joyV.x;
     const m = Math.hypot(fw, sd); if (m > 1){ fw /= m; sd /= m; }
-    const vmax = st.crouch ? 1.1 : 3.2;
+    const hk = Math.max(0, Math.min(1, (st.height - 0.3)/1.32));
+    const vmax = st.height < 0.3 ? 0.5 : 1.1 + 2.1*hk*hk;
     walkV.f += (fw*vmax - walkV.f)*Math.min(1, dt*9); walkV.s += (sd*vmax - walkV.s)*Math.min(1, dt*9);
     const speed = Math.hypot(walkV.f, walkV.s);
     bob.phase += speed*dt*(st.crouch ? 8 : 4.2); bob.amt += ((speed > 0.05 ? 1 : 0) - bob.amt)*Math.min(1, dt*6);
@@ -980,7 +996,8 @@ function loop(time){
       const r = Math.hypot(camPos.x, camPos.z - 1); if (r > 10){ camPos.x *= 10/r; camPos.z = 1 + (camPos.z-1)*10/r; }
       const fd = Math.hypot(camPos.x - 0.1, camPos.z + 1.3); if (fd < 0.35){ camPos.x = 0.1 + (camPos.x-0.1)*0.35/fd; camPos.z = -1.3 + (camPos.z+1.3)*0.35/fd; }
     }
-    const ty = st.crouch ? 0.55 : 1.62; baseY += (ty - baseY)*Math.min(1, dt*6);
+    if (hjoyV) setHeight(st.height + hjoyV*0.9*dt);
+    const ty = st.height; baseY += (ty - baseY)*Math.min(1, dt*8);
     camPos.y = baseY + Math.sin(bob.phase*2)*0.03*bob.amt*(speed/3.2 + 0.3);
   }
   if (exposing){ exposing.poses.push(poseNow(time)); if (time - exposing.t0 >= exposing.T) finishExposure(time); }
@@ -1445,6 +1462,8 @@ window.addEventListener("keydown", e => {
   if (st.view === "eye"){
     const map = {q:["front",-1], w:["front",1], a:["rear",-1], s:["rear",1], z:["zoom",-1], x:["zoom",1], f:["focus",-1], g:["focus",1]};
     if (map[k]){ STEP[map[k][0]](map[k][1]); refresh(); return; }
+    if (k === "pageup" || k === "e"){ setHeight(st.height + 0.08); e.preventDefault(); return; }
+    if (k === "pagedown" || k === "v"){ setHeight(st.height - 0.08); e.preventDefault(); return; }
     const mvE = {arrowup:"f", arrowdown:"b", arrowleft:"l", arrowright:"r"}[k];
     if (mvE){ keys[mvE] = true; e.preventDefault(); }
     if (k === "c") setCrouch(!st.crouch);
@@ -1457,6 +1476,12 @@ window.addEventListener("keydown", e => {
 window.addEventListener("keyup", e => { const mv = {w:"f", arrowup:"f", s:"b", arrowdown:"b", a:"l", arrowleft:"l", d:"r", arrowright:"r"}[e.key.toLowerCase()]; if (mv) keys[mv] = false; });
 window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 (() => {
+  const hj = $("hjoy"), hk = $("hknob"); let hid = null;
+  const setH = e => { const r = hj.getBoundingClientRect(), R = r.height/2 - 18; let y = e.clientY - (r.top + r.height/2); y = Math.max(-R, Math.min(R, y)); hk.style.transform = `translateY(${y}px)`; const g = Math.abs(y)/R; hjoyV = g < 0.12 ? 0 : -Math.sign(y)*(g - 0.12)/(0.88); };
+  hj.addEventListener("pointerdown", e => { e.stopPropagation(); hid = e.pointerId; hj.setPointerCapture(hid); hj.classList.add("on"); setH(e); });
+  hj.addEventListener("pointermove", e => { if (e.pointerId === hid) setH(e); });
+  const hend = e => { if (e.pointerId !== hid) return; hid = null; hj.classList.remove("on"); hk.style.transform = ""; hjoyV = 0; };
+  hj.addEventListener("pointerup", hend); hj.addEventListener("pointercancel", hend);
   const joy = $("joy"), knob = $("knob"); let id = null;
   const setJ = e => {
     const r = joy.getBoundingClientRect(), R = r.width/2;
@@ -1471,13 +1496,19 @@ window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; }
   const end = e => { if (e.pointerId !== id) return; id = null; joy.classList.remove("on"); knob.style.transform = ""; joyV.x = joyV.y = 0; };
   joy.addEventListener("pointerup", end); joy.addEventListener("pointercancel", end);
 })();
-function setCrouch(on){ st.crouch = on; $("crouchBtn").classList.toggle("on", on); $("crouchBtn").textContent = on ? "Vstát" : "Dřep"; }
+function setHeight(h){
+  st.height = Math.max(0.15, Math.min(1.62, h));
+  const low = st.height < 1.2; st.crouch = low;
+  $("crouchBtn").classList.toggle("on", low); $("crouchBtn").textContent = low ? "Vstát" : "Dřep";
+  const hv = $("hval"); if (hv) hv.textContent = st.height.toFixed(2).replace(".",",") + " m";
+}
+function setCrouch(on){ setHeight(on ? 0.55 : 1.62); }
 $("crouchBtn").addEventListener("pointerdown", e => e.stopPropagation());
 $("crouchBtn").addEventListener("click", e => { e.stopPropagation(); setCrouch(!st.crouch); });
 const VIEW_HINT = {
   walk:"WASD / šipky = chůze · táhni = rozhlížení · C = dřep · klikni na foťák nebo 2 = vzít ho do ruky · 3 = k oku",
   set:"Táhni voličem nebo prstenem do strany · ISO: stiskni a toč zadním voličem · táhni mimo ovladače = prohlédnout foťák · 3 = k oku",
-  eye:"Táhni = kompozice · vlevo prsten ostření (kolečko, F/G) a zoomu (Z/X) · vpravo clona (Q/W) a čas (A/S) · drž Test clony nebo P = náhled hloubky ostrosti · Lupa nebo L = zvětšení 3× na ostření · joystick nebo šipky = chůze s foťákem u oka · ⟲ ⟳, [ ] nebo otočení dvěma prsty = naklonění · Shift+kolečko nebo Z/X = zoom · mezerník = spoušť · 2 = sundat a nastavit"
+  eye:"Táhni = kompozice · vlevo prsten ostření (kolečko, F/G) a zoomu (Z/X) · vpravo clona (Q/W) a čas (A/S) · drž Test clony nebo P = náhled hloubky ostrosti · Lupa nebo L = zvětšení 3× na ostření · joystick nebo šipky = chůze s foťákem u oka · pravé kolečko nebo E/V = výš/níž od lehu po stoj · ⟲ ⟳, [ ] nebo otočení dvěma prsty = naklonění · Shift+kolečko nebo Z/X = zoom · mezerník = spoušť · 2 = sundat a nastavit"
 };
 function setView(v){
   if (v !== "eye" && st.loupe) setLoupe(false);
@@ -1541,7 +1572,7 @@ const hideHint = () => $("vfHint").style.opacity = 0;
 const setFocal = n => { n = Math.max(0, Math.min(st.lens.focals.length-1, n)); if (n !== st.fi){ st.fi = n; refresh(); hideHint(); } };
 const zoomBy = di => { if (st.lens.focals.length > 1) setFocal(st.fi + di); };
 vf.addEventListener("pointerdown", e => {
-  if (!st.ready || st.view === "set" || e.target.closest(".views,.walkpad,.cam3d,.es,#result,.hud,.campresets,.eshutter,.edof,.eloupe,.elean")) return;
+  if (!st.ready || st.view === "set" || e.target.closest(".views,.walkpad,.cam3d,.es,#result,.hud,.campresets,.eshutter,.edof,.eloupe,.elean,.hpad")) return;
   vf.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
   if (pointers.size === 1) gesture = {x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, moved:false};
