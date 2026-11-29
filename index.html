@@ -9,7 +9,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Caveat:wght@500;700&display=swap">
 <style>
 /* Layout: a camera — live viewfinder on top, the body plate with dials and shutter underneath */
 :root{
@@ -219,6 +219,33 @@ button{font:inherit;color:inherit}
 .vf.loupe[data-view="eye"] canvas#gl{outline:2px solid var(--amber);outline-offset:-2px}
 .edof.on{background:#3a2a10;border-color:var(--amber);color:var(--amber)}
 .vf .toast{top:56px;z-index:6}
+.paper-wrap{display:none}
+.vf[data-view="list"] .paper-wrap{display:grid;place-items:center;position:absolute;inset:0;z-index:4;background:rgba(10,11,12,.45);padding:12px 12px 64px}
+.vf[data-view="list"] .cam3d,.vf[data-view="list"] .walkpad,.vf[data-view="list"] .hud,.vf[data-view="list"] .vf-hint{display:none}
+.paper{--ink2:#23324f;width:min(560px,100%);max-height:100%;overflow:auto;background:#f4f0e4;color:var(--ink2);border-radius:4px;padding:18px 22px 16px 46px;position:relative;
+  transform:rotate(-1.2deg);box-shadow:0 14px 30px rgba(0,0,0,.55),0 2px 0 #d8d2c0;font-family:"Caveat","Comic Sans MS",cursive;
+  background-image:linear-gradient(to right,transparent 34px,#e3a0a0 34px,#e3a0a0 36px,transparent 36px),repeating-linear-gradient(to bottom,transparent 0 31px,#c9d6ea 31px 32px);background-position:0 0,0 12px}
+.paper::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:22px;margin-left:-45px;background:rgba(242,169,59,.55);transform:rotate(2deg)}
+.paper h4{margin:0 0 4px;font-size:30px;font-weight:700;line-height:1}
+.paper .sub{font-size:19px;opacity:.75;margin-bottom:6px}
+.paper .item{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:6px 6px;cursor:pointer;color:var(--ink2);font-family:inherit}
+.paper .item:hover{background:rgba(35,50,79,.06)}
+.paper .item[aria-pressed="true"]{background:rgba(242,169,59,.22);outline:2px dashed #c77b10;outline-offset:-2px}
+.paper .box{width:26px;height:26px;border:2.5px solid var(--ink2);border-radius:4px;display:grid;place-items:center;font-size:24px;font-weight:700;color:#1d7a3a;line-height:1}
+.paper .t{font-size:26px;font-weight:700;line-height:1.05}
+.paper .d{font-size:19px;opacity:.85;line-height:1.1}
+.paper .now{font-size:17px;color:#b4660a;font-weight:700}
+.paper .pst{font-size:20px;letter-spacing:1px;color:#b9b3a3;white-space:nowrap}
+.paper .pst .on{color:#d18a12}
+.paper .thumb{width:84px;aspect-ratio:3/2;object-fit:cover;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transform:rotate(2deg);display:block;margin-top:4px}
+.paper .foot{margin-top:8px;font-size:18px;opacity:.8}
+.paper .go{margin-top:8px;font-family:var(--ui);background:var(--amber);color:#1a1307;border:0;border-radius:9px;padding:9px 16px;font-weight:700;font-size:15px;cursor:pointer}
+@media (max-height:520px) and (orientation:landscape){
+  .vf[data-view="list"] .paper-wrap{padding:max(10px,env(safe-area-inset-top,0px)) 12px 58px}
+  .paper{padding:12px 16px 12px 44px}
+  .paper h4{font-size:26px} .paper .t{font-size:23px} .paper .d{font-size:17px}
+  .paper .thumb{width:70px}
+}
 .vf #result{position:absolute;inset:56px 10px 10px auto;width:min(390px,46%);background:none;padding:0;display:block;z-index:7;overflow:visible}
 .vf #result .card{height:100%;max-height:100%;padding:14px 16px;gap:10px;background:rgba(27,30,34,.94)}
 .vf #result .card h2{font-size:20px}
@@ -428,6 +455,7 @@ button{font:inherit;color:inherit}
       <button type="button" data-v="walk">1 · Procházet</button>
       <button type="button" data-v="set">2 · Nastavit</button>
       <button type="button" data-v="eye">3 · Hledáček</button>
+      <button type="button" data-v="list">4 · Shot list</button>
     </div>
     <div class="eyectl" id="eyectl">
       <div class="es left" data-c="focus" tabindex="0" role="slider" aria-label="Prsten ostření"><span>ostření<br><small>levá ruka</small></span></div>
@@ -450,6 +478,9 @@ button{font:inherit;color:inherit}
     <div class="walkpad" id="walkpad">
       <div class="joy" id="joy" aria-label="Joystick chůze"><div class="knob" id="knob"></div></div>
       <button type="button" class="crouch" id="crouchBtn">Dřep</button>
+    </div>
+    <div class="paper-wrap" id="paperWrap">
+      <div class="paper" id="paper" role="list" aria-label="Shot list"></div>
     </div>
     <div class="toast" id="toast" hidden></div>
     <div class="flash" id="flash"></div>
@@ -499,6 +530,7 @@ button{font:inherit;color:inherit}
 
 <div class="modal" id="result" hidden>
   <div class="card">
+    <p class="keys" id="resSwitch" hidden></p>
     <div class="verdict"><h2 id="resTitle">Fotka</h2><div class="stars" id="resStars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div></div>
     <div class="photo-wrap"><img class="photo" id="resImg" alt="Tvoje fotka"><canvas class="histo" id="histo" width="256" height="100" aria-label="Histogram"></canvas></div>
     <div class="exif" id="resExif"></div>
@@ -1485,6 +1517,7 @@ window.addEventListener("keydown", e => {
   if (k === "1") return setView("walk");
   if (k === "2") return setView("set");
   if (k === "3") return setView("eye");
+  if (k === "4") return setView("list");
   if (st.view === "set"){
     const map = {q:["front",-1], w:["front",1], a:["rear",-1], s:["rear",1], z:["zoom",-1], x:["zoom",1], f:["focus",-1], g:["focus",1]};
     if (map[k]){ STEP[map[k][0]](map[k][1]); refresh(); }
@@ -1538,6 +1571,7 @@ function setCrouch(on){ setHeight(on ? 0.55 : 1.62); }
 $("crouchBtn").addEventListener("pointerdown", e => e.stopPropagation());
 $("crouchBtn").addEventListener("click", e => { e.stopPropagation(); setCrouch(!st.crouch); });
 const VIEW_HINT = {
+  list:"Shot list: klepni na snímek, který chceš fotit · 3 = k oku",
   walk:"WASD / šipky = chůze · táhni = rozhlížení · C = dřep · klikni na foťák nebo 2 = vzít ho do ruky · 3 = k oku",
   set:"Táhni voličem nebo prstenem do strany · ISO: stiskni a toč zadním voličem · táhni mimo ovladače = prohlédnout foťák · 3 = k oku",
   eye:"Táhni = kompozice · vlevo prsten ostření (kolečko, F/G) a zoomu (Z/X) · vpravo clona (Q/W) a čas (A/S) · drž Test clony nebo P = náhled hloubky ostrosti · Lupa nebo L = zvětšení 3× na ostření · joystick nebo šipky = chůze s foťákem u oka · pravé kolečko nebo E/V = výš/níž od lehu po stoj · ⟲ ⟳, [ ] nebo otočení dvěma prsty = naklonění · Shift+kolečko nebo Z/X = zoom · mezerník = spoušť · 2 = sundat a nastavit"
@@ -1553,6 +1587,7 @@ function setView(v){
   if (v === "walk"){ camS.yaw = 0.05; camS.pitch = 1.05; }
   if (v === "set"){ camS.yaw = 0.62; camS.pitch = 0.62; camS.zoom = 1; camS.pan.set(0,0,0); document.querySelectorAll("#camPresets [data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === "all")); }
   if (v === "walk"){ camS.zoom = 1; camS.pan.set(0,0,0); }
+  if (v === "list") renderPaper();
   $("vfHint").innerHTML = VIEW_HINT[v] + (v === "eye" ? "<br>Optický hledáček: jas, šum a nastavenou clonu uvidíš až na fotce." : "");
   $("vfHint").style.opacity = 1;
   $("camHelp").textContent = VIEW_HINT[v];
@@ -1624,7 +1659,7 @@ const hideHint = () => $("vfHint").style.opacity = 0;
 const setFocal = n => { n = Math.max(0, Math.min(st.lens.focals.length-1, n)); if (n !== st.fi){ st.fi = n; refresh(); hideHint(); } };
 const zoomBy = di => { if (st.lens.focals.length > 1) setFocal(st.fi + di); };
 vf.addEventListener("pointerdown", e => {
-  if (!st.ready || st.view === "set" || e.target.closest(".views,.walkpad,.cam3d,.es,#result,.hud,.campresets,.eshutter,.edof,.eloupe,.elean,.hpad")) return;
+  if (!st.ready || st.view === "set" || e.target.closest(".views,.walkpad,.cam3d,.es,#result,.hud,.campresets,.eshutter,.edof,.eloupe,.elean,.hpad,.paper-wrap")) return;
   vf.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
   if (pointers.size === 1) gesture = {x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, moved:false};
@@ -1764,9 +1799,9 @@ function analyseComposition(heroPos, heroDepth, heroNdc, subjI = 0){
   if (!pick("flower").length) add(pick("mini"), pick("mini").length > 1 ? "Do květu zasahují kvítka z pozadí." : "Do květu zasahuje kvítek z pozadí.", true);
   return out;
 }
-function evaluate(motionPx = 0){
+function evaluate(motionPx = 0, shotIdx = st.shot){
   evaluating = true; updateCamera(); evaluating = false;
-  const shot = L.shots[st.shot], deep = shot.id === "deep";
+  const shot = L.shots[shotIdx], deep = shot.id === "deep";
   // Which flower is the photographer's subject? The one in frame that is in focus and prominent.
   const th = Math.tan(vfovRad()/2);
   const cands = flowers.map((f, i) => {
@@ -1927,7 +1962,14 @@ function finishExposure(tEnd){
   const motionPx = Math.hypot(maxX-minX, maxY-minY);
   applyPose(samples[Math.floor(K/2)]);
   photoMode = null;
-  const res = evaluate(motionPx);
+  let res = evaluate(motionPx, st.shot);
+  if (!res.passed){
+    for (let k = 0; k < L.shots.length; k++){
+      if (k === st.shot) continue;
+      const alt = evaluate(motionPx, k);
+      if (alt.passed){ alt.switchedFrom = st.shot; st.shot = k; res = alt; break; }
+    }
+  }
   applyPose(saved); st.fiView = savedFi;
   if (ex.T >= 100) click(0);
   setTimeout(() => {
@@ -1943,7 +1985,21 @@ window.addEventListener("keydown", e => {
 
 const best = L.shots.map((sh,i) => +store.get("hl-l1-"+sh.id) || 0);
 function paintStars(el, n){ [...el.children].forEach((s,i) => s.classList.toggle("on", i < n)); }
+const bestImg = [];
+function renderPaper(){
+  const box = $("paper"); if (!box) return;
+  box.innerHTML = `<h4>Shot list</h4><div class="sub">Level 1 · pro zlé učitele</div>` +
+    L.shots.map((sh,i) => `<button type="button" class="item" role="listitem" data-i="${i}" aria-pressed="${i === st.shot}">
+      <span class="box">${best[i] ? "✓" : ""}</span>
+      <span><span class="t">${i+1}. ${sh.name}</span><br><span class="d">${sh.short}</span>${i === st.shot ? `<br><span class="now">← teď fotím</span>` : ""}</span>
+      <span style="text-align:right"><span class="pst">${[0,1,2,3,4].map(k => `<span class="${k < best[i] ? "on" : ""}">★</span>`).join("")}</span>${bestImg[i] ? `<img class="thumb" src="${bestImg[i]}" alt="Nejlepší fotka">` : ""}</span>
+    </button>`).join("") +
+    `<div class="foot">Klepni na snímek, který chceš fotit.</div><button type="button" class="go" id="paperGo">K oku a fotit ▸</button>`;
+  box.querySelectorAll(".item").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); st.shot = +b.dataset.i; renderShots(); }));
+  $("paperGo").addEventListener("click", e => { e.stopPropagation(); setView("eye"); });
+}
 function renderShots(){
+  renderPaper();
   $("shots").innerHTML = L.shots.map((sh,i) => `<button type="button" class="shot" data-i="${i}" aria-pressed="${i === st.shot}"><span class="n">Snímek ${i+1}</span><b>${sh.name}</b><span class="stars">${"★".repeat(5).split("").map((c,k) => `<span class="${k < best[i] ? "on" : ""}">★</span>`).join("")}</span></button>`).join("");
   $("shots").querySelectorAll(".shot").forEach(b => b.onclick = () => { st.shot = +b.dataset.i; renderShots(); });
   if ($("hudShot")) renderHud();
@@ -1966,7 +2022,11 @@ function showResult(url, res, img){
   $("resExif").textContent = `${st.body.name} · ${st.lens.name} · ${SHUTTERS[st.ti].l} s · ${fmtN(N())} · ISO ${ISO()} · ${FL()} mm · ostření ${fmtD(st.focus)}`;
   const icon = {ok:"✓", warn:"!", no:"✕"};
   $("resChecks").innerHTML = res.checks.map(c => `<li><span class="ic ${c.s}">${icon[c.s]}</span><span class="k">${c.k}${c.d ? ` <span style="letter-spacing:0">${String(c.d).replace(".",",")}★</span>` : ""}</span><span class="t">${c.t}</span></li>`).join("");
-  if (res.stars > best[i]){ best[i] = res.stars; store.set("hl-l1-"+res.shot.id, res.stars); }
+  if (res.stars > best[i]){ best[i] = res.stars; bestImg[i] = url; store.set("hl-l1-"+res.shot.id, res.stars); }
+  else if (res.stars && res.stars === best[i] && !bestImg[i]) bestImg[i] = url;
+  const sw = $("resSwitch");
+  if (res.switchedFrom !== undefined){ sw.hidden = false; sw.innerHTML = `<b style="color:var(--amber)">Přepnuto na snímek ${i+1}.</b> Na shot listu jsi měl vybraný „${L.shots[res.switchedFrom].name}“, ale fotka jasně plní „${res.shot.name}“.`; }
+  else sw.hidden = true;
   let note = "";
   if (res.passed){
     const other = best.findIndex(b => b === 0);
