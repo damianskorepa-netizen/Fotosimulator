@@ -307,6 +307,17 @@ button{font:inherit;color:inherit}
 .pick[aria-pressed="true"]{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
 .pick em{font-style:normal;font-size:12px;line-height:1.35;margin-top:3px}
 .pick em.best{color:var(--good)} .pick em.ok{color:var(--muted)} .pick em.bad{color:var(--bad)}
+.rotate-block{display:none}
+@media (orientation:portrait) and (pointer:coarse){
+  html.lo .rotate-block{display:grid;position:fixed;inset:0;z-index:100;place-items:center;background:#111315;color:var(--ink);text-align:center;padding:24px}
+  html.lo .rotate-block div{display:flex;flex-direction:column;gap:10px;align-items:center}
+  html.lo .rotate-block .ph{font-size:64px;animation:turn 2s ease-in-out infinite}
+  html.lo .rotate-block b{font-size:22px}
+  html.lo .rotate-block span{color:var(--muted);font-size:15px}
+  html.lo .rotate-hint{display:none!important}
+}
+@keyframes turn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){html.lo .rotate-block .ph{animation:none}}
 .fullphoto{position:fixed;inset:0;z-index:40;background:#000;display:grid;place-items:center;cursor:zoom-out}
 .fullphoto img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
 .fullphoto.pixel img{image-rendering:pixelated}
@@ -456,6 +467,7 @@ button{font:inherit;color:inherit}
       <button type="button" data-v="set">2 · Nastavit</button>
       <button type="button" data-v="eye">3 · Hledáček</button>
       <button type="button" data-v="list">4 · Shot list</button>
+      <button type="button" id="fsBtn" hidden aria-label="Celá obrazovka">⛶</button>
     </div>
     <div class="eyectl" id="eyectl">
       <div class="es left" data-c="focus" tabindex="0" role="slider" aria-label="Prsten ostření"><span>ostření<br><small>levá ruka</small></span></div>
@@ -526,6 +538,7 @@ button{font:inherit;color:inherit}
   </div>
 </div>
 
+<div class="rotate-block" id="rotateBlock"><div><div class="ph">📱</div><b>Otoč telefon na šířku</b><span>Hledáček se hraje jen na šířku.</span></div></div>
 <div class="fullphoto" id="fullPhoto" hidden><img id="fullImg" alt="Tvoje fotka v plné velikosti"><button type="button" id="fullClose" aria-label="Zavřít">✕</button></div>
 
 <div class="modal" id="result" hidden>
@@ -544,10 +557,13 @@ button{font:inherit;color:inherit}
   </div>
 </div>
 
+<script>window.HL_CONFIG={onlyStyle:"real",fullscreen:true,landscapeOnly:true};</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
 "use strict";
+const CFG = window.HL_CONFIG || {}; // the GitHub build sets {onlyStyle:"real", fullscreen:true, landscapeOnly:true}
+if (CFG.landscapeOnly) document.documentElement.classList.add("lo");
 const $ = id => document.getElementById(id);
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
 
@@ -928,7 +944,8 @@ const STYLES = {
   pix: {note:"Pixel art: obraz složený z velkých pixelů s omezenou paletou a ditheringem, ale v rozlišení, kde je vše vidět.", flat:true, bb:false, pix:330, levels:12, fog:[22,180], sat:1.15},
   bb:  {note:"Přiznané billboardy: malované ploché výřezy s obrysem, které se natáčejí ke kameře. Jako papírové divadlo.", flat:false, bb:true, pix:0, levels:0, fog:[30,230], sat:1.05}
 };
-let style = STYLES[store.get("hl-style")] ? store.get("hl-style") : "n64";
+let style = CFG.onlyStyle || (STYLES[store.get("hl-style")] ? store.get("hl-style") : "n64");
+if (CFG.onlyStyle){ const sb = document.querySelector(".stylebar"); if (sb) sb.hidden = true; }
 const flatCache = new Map();
 function flatOf(m){
   if (!flatCache.has(m)) flatCache.set(m, new THREE.MeshPhongMaterial({color:m.color, side:m.side, flatShading:true, shininess:0, specular:0x000000}));
@@ -2049,7 +2066,22 @@ $("setBtn").onclick = () => { $("result").hidden = true; endReview(); setView("s
 vf.appendChild($("result"));
 $("lessonBtn").onclick = () => { $("intro").hidden = false; $("startBtn").textContent = "Zpět k focení"; requestAnimationFrame(lensScrollUI); };
 let started = false;
-$("startBtn").onclick = () => { $("intro").hidden = true; if (!started){ started = true; arriveT = performance.now(); } };
+/* fullscreen (GitHub build): a button, and entering the game from the menu goes fullscreen on phones */
+const fsOK = !!(CFG.fullscreen && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
+const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function goFullscreen(){
+  if (!fsOK || isFs()) return;
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  try { const pr = req.call(el, {navigationUI:"hide"}); if (pr && pr.then) pr.then(() => { try { screen.orientation.lock("landscape").catch(() => {}); } catch(e){} }).catch(() => {}); } catch(e){}
+}
+function leaveFullscreen(){ const ex = document.exitFullscreen || document.webkitExitFullscreen; try { if (isFs()) ex.call(document); } catch(e){} }
+if (fsOK){
+  const b = $("fsBtn"); b.hidden = false;
+  b.addEventListener("click", e => { e.stopPropagation(); isFs() ? leaveFullscreen() : goFullscreen(); });
+  const upd = () => { b.textContent = isFs() ? "✕⛶" : "⛶"; b.setAttribute("aria-label", isFs() ? "Ukončit celou obrazovku" : "Celá obrazovka"); setTimeout(() => { resize(); requestCam(); }, 200); };
+  document.addEventListener("fullscreenchange", upd); document.addEventListener("webkitfullscreenchange", upd);
+}
+$("startBtn").onclick = () => { if (matchMedia("(pointer:coarse)").matches) goFullscreen(); $("intro").hidden = true; if (!started){ started = true; arriveT = performance.now(); } };
 
 st.fi = st.lens.focals.reduce((b,f,i) => Math.abs(f-50) < Math.abs(st.lens.focals[b]-50) ? i : b, 0);
 resize();
