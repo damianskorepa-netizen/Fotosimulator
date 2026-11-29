@@ -197,9 +197,17 @@ button{font:inherit;color:inherit}
 .vf[data-view="eye"] .walkpad .crouch{display:none}
 .vf.review .cam-labels,.vf.nolabels .cam-labels{display:none}
 .eyectl{display:none}
-.afpt{display:none;position:absolute;left:50%;top:calc(4% + 43%);width:34px;height:26px;margin:-13px 0 0 -17px;border:2px solid rgba(255,255,255,.75);border-radius:3px;pointer-events:none;z-index:3}
-.vf.afon[data-view="eye"] .afpt{display:block}
-.afpt.ok{animation:afok .5s ease-out}
+.afgrid{display:none;position:absolute;inset:0;pointer-events:none;z-index:3}
+.vf.afon[data-view="eye"] .afgrid{display:block}
+.afgrid i{position:absolute;width:22px;height:16px;margin:-8px 0 0 -11px;border:1.5px solid rgba(255,255,255,.28);border-radius:2px}
+.afgrid i.sel{border:2px solid rgba(255,255,255,.9);width:28px;height:20px;margin:-10px 0 0 -14px}
+.afgrid i.ok{animation:afok .5s ease-out}
+.afpad{display:none;position:absolute;z-index:4;right:12%;top:18%;width:96px;height:96px}
+.vf.afon[data-view="eye"] .afpad{display:block}
+.afpad button{position:absolute;width:32px;height:32px;border-radius:8px;border:1px solid #454a51;background:rgba(17,19,21,.8);color:var(--ink);font-size:13px;cursor:pointer;touch-action:manipulation;padding:0}
+.afpad [data-d="u"]{left:32px;top:0} .afpad [data-d="d"]{left:32px;top:64px} .afpad [data-d="l"]{left:0;top:32px} .afpad [data-d="r"]{left:64px;top:32px}
+.afpad [data-d="c"]{left:32px;top:32px;font-size:10px;font-weight:700;color:var(--amber)}
+.afpad::after{content:"AF bod";position:absolute;left:0;right:0;top:-16px;text-align:center;font-size:11px;color:var(--muted)}
 @keyframes afok{0%,60%{border-color:#ef4b3b;box-shadow:0 0 0 2px rgba(239,75,59,.4)}100%{border-color:rgba(255,255,255,.75)}}
 .vf[data-view="eye"] .eyectl{display:block}
 .vf[data-view="eye"] .elean{bottom:auto;top:5%}
@@ -518,7 +526,14 @@ button{font:inherit;color:inherit}
       <button type="button" data-v="list">5 · Shot list</button>
       <button type="button" id="fsBtn" hidden aria-label="Celá obrazovka">⛶</button>
     </div>
-    <div class="afpt" id="afpt" aria-hidden="true"></div>
+    <div class="afgrid" id="afgrid" aria-hidden="true"></div>
+    <div class="afpad" id="afpad" role="group" aria-label="Výběr ostřicího bodu">
+      <button type="button" data-d="u" aria-label="AF bod nahoru">▲</button>
+      <button type="button" data-d="l" aria-label="AF bod doleva">◀</button>
+      <button type="button" data-d="c" aria-label="AF bod na střed">OK</button>
+      <button type="button" data-d="r" aria-label="AF bod doprava">▶</button>
+      <button type="button" data-d="d" aria-label="AF bod dolů">▼</button>
+    </div>
     <div class="eyectl" id="eyectl">
       <div class="es left" data-c="focus" tabindex="0" role="slider" aria-label="Prsten ostření"><span>ostření<br><small>levá ruka</small></span></div>
       <div class="es left lz" data-c="zoom" tabindex="0" role="slider" aria-label="Prsten zoomu"><span>zoom<br><small id="ezNote">levá ruka</small></span></div>
@@ -692,7 +707,7 @@ const st = {
   ti: SHUTTERS.findIndex(s => s.l === L.start.T),
   ii: ISOS.indexOf(L.start.ISO),
   fi: 0, focus: L.start.D,
-  yaw: 0.06, pitch: -0.2, ready:false, shot:0, roll:0, tripod:false, height:1.62, cap:true, af:false, mode:"M", evc:0, pshift:0, wbi:WB_PRESETS.findIndex(w => w.id === LEVELS[0].start.WB)
+  yaw: 0.06, pitch: -0.2, ready:false, shot:0, roll:0, tripod:false, height:1.62, cap:true, af:false, afc:2, afr:1, mode:"M", evc:0, pshift:0, wbi:WB_PRESETS.findIndex(w => w.id === LEVELS[0].start.WB)
 };
 const N = () => APERTURES[st.ni];
 const T = () => SHUTTERS[st.ti].t;
@@ -1789,21 +1804,53 @@ function setMode(m){
   refresh();
 }
 function cycleMode(){ const i = MODE_ORDER.indexOf(st.mode); setMode(MODE_ORDER[(i + 1) % MODE_ORDER.length]); click(0); toast(`Režim ${st.mode}: ${MODE_NAMES[st.mode]}.` + (st.mode === "A" ? " Ty volíš clonu, foťák čas." : st.mode === "S" ? " Ty volíš čas, foťák clonu." : st.mode === "P" ? " Foťák volí clonu i čas, zadním voličem je posuneš." : " Všechno nastavuješ sám.")); }
+/* AF points: 5 × 3 like a DSLR viewfinder; you pick one, the half-press focuses on it */
+const AF_X = [-0.5, -0.25, 0, 0.25, 0.5], AF_Y = [0.38, 0, -0.38];
+const afPointNdc = () => ({x: AF_X[st.afc], y: AF_Y[st.afr]});
+function layoutAfGrid(){
+  const g = $("afgrid"); if (!g) return;
+  if (!g.children.length) for (let r=0;r<3;r++) for (let c=0;c<5;c++){ const i = document.createElement("i"); i.dataset.c = c; i.dataset.r = r; g.appendChild(i); }
+  const vr = vf.getBoundingClientRect(), cr = canvas.getBoundingClientRect();
+  // the image is 3:2, letterboxed inside the canvas box ("contain" on phones)
+  let w = cr.width, h = cr.height; if (w/h > 1.5) w = h*1.5; else h = w/1.5;
+  const x0 = cr.left - vr.left + (cr.width - w)/2, y0 = cr.top - vr.top + (cr.height - h)/2;
+  [...g.children].forEach(i => {
+    const c = +i.dataset.c, r = +i.dataset.r;
+    i.style.left = (x0 + (AF_X[c] + 1)/2*w) + "px"; i.style.top = (y0 + (1 - AF_Y[r])/2*h) + "px";
+    i.classList.toggle("sel", c === st.afc && r === st.afr);
+  });
+}
+function moveAf(d){
+  if (d === "c"){ st.afc = 2; st.afr = 1; }
+  if (d === "l") st.afc = Math.max(0, st.afc - 1);
+  if (d === "r") st.afc = Math.min(4, st.afc + 1);
+  if (d === "u") st.afr = Math.max(0, st.afr - 1);
+  if (d === "d") st.afr = Math.min(2, st.afr + 1);
+  layoutAfGrid();
+}
+document.querySelectorAll("#afpad button").forEach(b => { b.addEventListener("pointerdown", e => e.stopPropagation()); b.addEventListener("click", e => { e.stopPropagation(); moveAf(b.dataset.d); }); });
+window.addEventListener("keydown", e => {
+  if (!e.shiftKey || st.view !== "eye" || !st.af) return;
+  const d = {ArrowUp:"u", ArrowDown:"d", ArrowLeft:"l", ArrowRight:"r"}[e.key];
+  if (d){ e.preventDefault(); e.stopImmediatePropagation(); moveAf(d); }
+}, true);
+window.addEventListener("resize", () => setTimeout(layoutAfGrid, 120));
 function toggleAF(){
   if (!L.af){ toast("V tomhle levelu ostříš ručně prstenem."); return; }
   st.af = !st.af; updateAfKnob(); click(0); refresh();
-  toast(st.af ? "AF: foťák zaostří na střed hledáčku, když zmáčkneš spoušť." : "MF: ostříš ručně prstenem.");
+  toast(st.af ? "AF: vyber ostřicí bod v hledáčku, zaostří se namáčknutím spouště." : "MF: ostříš ručně prstenem.");
+  setTimeout(layoutAfGrid, 50);
 }
 const afRay = new THREE.Raycaster();
 function autofocus(){
   if (!st.af || !L.af) return false;
   evaluating = true; updateCamera(); evaluating = false;
-  afRay.setFromCamera({x:0, y:0}, camera);
+  const P = afPointNdc(); afRay.setFromCamera({x:P.x, y:P.y}, camera);
   const targets = L.scene === "city" ? [cityG] : [real.visible ? real : bb, ground];
   if (L.model) targets.unshift(modelG);
   const hit = afRay.intersectObjects(targets, true).find(h => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return true; });
   st.focus = hit ? Math.max(0.3, -hit.point.clone().applyMatrix4(camera.matrixWorldInverse).z) : 1000;
-  const pt = $("afpt"); if (pt){ pt.classList.remove("ok"); void pt.offsetWidth; pt.classList.add("ok"); }
+  const pt = document.querySelector("#afgrid i.sel"); if (pt){ pt.classList.remove("ok"); void pt.offsetWidth; pt.classList.add("ok"); }
   refresh(); return true;
 }
 function setCap(on){ st.cap = on; if (st.lens && capByLens) capByLens[st.lens.id] = on; if (lensCap) lensCap.visible = on; requestCam(); }
@@ -2008,9 +2055,10 @@ const VIEW_HINT = {
   bag:"Brašna: klepni na objektiv a nasadíš ho · 2 = foťák do ruky · 3 = k oku",
   walk:"WASD / šipky = chůze · táhni = rozhlížení · C = dřep · klikni na foťák nebo 2 = vzít ho do ruky · 3 = k oku",
   set:"Táhni voličem nebo prstenem do strany · ISO: stiskni a toč zadním voličem · táhni mimo ovladače = prohlédnout foťák · 3 = k oku",
-  eye:"Táhni = kompozice · vlevo prsten ostření (kolečko, F/G) a zoomu (Z/X) · vpravo clona (Q/W) a čas (A/S) · drž Test clony nebo P = náhled hloubky ostrosti · Lupa nebo L = zvětšení 3× na ostření · joystick nebo šipky = chůze s foťákem u oka · pravé kolečko nebo E/V = výš/níž od lehu po stoj · ⟲ ⟳, [ ] nebo otočení dvěma prsty = naklonění · Shift+kolečko nebo Z/X = zoom · mezerník = spoušť · 2 = sundat a nastavit"
+  eye:"Táhni = kompozice · vlevo prsten ostření (kolečko, F/G) a zoomu (Z/X) · vpravo clona (Q/W) a čas (A/S) · s AF vyber bod křížem nebo Shift+šipky, zaostří namáčknutí spouště · drž Test clony nebo P = náhled hloubky ostrosti · Lupa nebo L = zvětšení 3× na ostření · joystick nebo šipky = chůze s foťákem u oka · pravé kolečko nebo E/V = výš/níž od lehu po stoj · ⟲ ⟳, [ ] nebo otočení dvěma prsty = naklonění · Shift+kolečko nebo Z/X = zoom · mezerník = spoušť · 2 = sundat a nastavit"
 };
 function setView(v){
+  setTimeout(layoutAfGrid, 420);
   if (v !== "eye" && st.loupe) setLoupe(false);
   if (v === "walk" && st.roll) setRoll(0);
   if (camS.review && !$("result").hidden && v !== "set"){ $("result").hidden = true; camS.review = false; camS.reviewImg = null; }
@@ -2097,7 +2145,7 @@ const hideHint = () => $("vfHint").style.opacity = 0;
 const setFocal = n => { n = Math.max(0, Math.min(st.lens.focals.length-1, n)); if (n !== st.fi){ st.fi = n; refresh(); hideHint(); } };
 const zoomBy = di => { if (st.lens.focals.length > 1) setFocal(st.fi + di); };
 vf.addEventListener("pointerdown", e => {
-  if (!st.ready || st.view === "set" || e.target.closest(".views,.walkpad,.cam3d,.es,#result,.hud,.campresets,.eshutter,.edof,.eloupe,.elean,.hpad,.paper-wrap,.bag-wrap")) return;
+  if (!st.ready || st.view === "set" || e.target.closest(".views,.walkpad,.cam3d,.es,#result,.hud,.campresets,.eshutter,.edof,.eloupe,.elean,.hpad,.paper-wrap,.bag-wrap,.afpad")) return;
   vf.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
   if (pointers.size === 1) gesture = {x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, moved:false};
