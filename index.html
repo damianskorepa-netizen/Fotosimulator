@@ -197,6 +197,9 @@ button{font:inherit;color:inherit}
 .vf[data-view="eye"] .walkpad .crouch{display:none}
 .vf.review .cam-labels,.vf.nolabels .cam-labels{display:none}
 .eyectl{display:none}
+.capwarn{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:4;color:#ff3b30;font-family:var(--mono);font-weight:700;font-size:clamp(22px,5vw,44px);letter-spacing:.12em;text-shadow:0 0 12px rgba(255,59,48,.6);pointer-events:none;animation:capblink 1s steps(2,start) infinite}
+@keyframes capblink{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.capwarn{animation:none}}
 .afgrid{display:none;position:absolute;inset:0;pointer-events:none;z-index:3}
 .vf.afon[data-view="eye"] .afgrid{display:block}
 .afgrid i{position:absolute;width:22px;height:16px;margin:-8px 0 0 -11px;border:1.5px solid rgba(255,255,255,.28);border-radius:2px}
@@ -526,6 +529,7 @@ button{font:inherit;color:inherit}
       <button type="button" data-v="list">5 · Shot list</button>
       <button type="button" id="fsBtn" hidden aria-label="Celá obrazovka">⛶</button>
     </div>
+    <div class="capwarn" id="capWarn" hidden>KRYTKA!</div>
     <div class="afgrid" id="afgrid" aria-hidden="true"></div>
     <div class="afpad" id="afpad" role="group" aria-label="Výběr ostřicího bodu">
       <button type="button" data-d="u" aria-label="AF bod nahoru">▲</button>
@@ -1377,7 +1381,7 @@ function clampWalk(){
   pushOut(0.1, -1.3, 0.35);
 }
 const keys = {};
-let lastT = 0, baseY = 1.62;
+let lastT = 0, baseY = 1.62, capEyeT = 0;
 const joyV = {x:0, y:0}, walkV = {f:0, s:0}, bob = {phase:0, amt:0};
 let hjoyV = 0;
 function loop(time){
@@ -1406,6 +1410,9 @@ function loop(time){
     const ty = st.height; baseY += (ty - baseY)*Math.min(1, dt*8);
     camPos.y = baseY + Math.sin(bob.phase*2)*0.03*bob.amt*(speed/3.2 + 0.3);
   }
+  // a capped lens shows black; after 3 s at the eye, warn in red
+  if (st.view === "eye" && st.cap && st.ready){ if (!capEyeT) capEyeT = time; $("capWarn").hidden = time - capEyeT < 3000; }
+  else { capEyeT = 0; $("capWarn").hidden = true; }
   if (exposing){ exposing.poses.push(poseNow(time)); if (time - exposing.t0 >= exposing.T) finishExposure(time); }
   render(time);
   requestAnimationFrame(loop);
