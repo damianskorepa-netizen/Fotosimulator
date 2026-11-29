@@ -197,6 +197,10 @@ button{font:inherit;color:inherit}
 .vf[data-view="eye"] .walkpad .crouch{display:none}
 .vf.review .cam-labels,.vf.nolabels .cam-labels{display:none}
 .eyectl{display:none}
+.afpt{display:none;position:absolute;left:50%;top:calc(4% + 43%);width:34px;height:26px;margin:-13px 0 0 -17px;border:2px solid rgba(255,255,255,.75);border-radius:3px;pointer-events:none;z-index:3}
+.vf.afon[data-view="eye"] .afpt{display:block}
+.afpt.ok{animation:afok .5s ease-out}
+@keyframes afok{0%,60%{border-color:#ef4b3b;box-shadow:0 0 0 2px rgba(239,75,59,.4)}100%{border-color:rgba(255,255,255,.75)}}
 .vf[data-view="eye"] .eyectl{display:block}
 .vf[data-view="eye"] .elean{bottom:auto;top:5%}
 .es{position:absolute;z-index:4;width:6%;min-width:34px;display:grid;place-items:center;cursor:ns-resize;touch-action:none;border-radius:8px;
@@ -477,6 +481,7 @@ button{font:inherit;color:inherit}
       <span id="iISO">ISO 400</span>
       <span class="meter"><span class="meter-scale" id="meterScale"><span class="meter-needle" id="needle"></span></span><span class="meter-val" id="meterVal">±0,0</span></span>
       <span id="iF">50 mm</span>
+      <span id="iAF">MF</span>
       <span id="iD">⟷ ∞</span>
       <span id="iR"></span>
     </div>
@@ -513,6 +518,7 @@ button{font:inherit;color:inherit}
       <button type="button" data-v="list">5 · Shot list</button>
       <button type="button" id="fsBtn" hidden aria-label="Celá obrazovka">⛶</button>
     </div>
+    <div class="afpt" id="afpt" aria-hidden="true"></div>
     <div class="eyectl" id="eyectl">
       <div class="es left" data-c="focus" tabindex="0" role="slider" aria-label="Prsten ostření"><span>ostření<br><small>levá ruka</small></span></div>
       <div class="es left lz" data-c="zoom" tabindex="0" role="slider" aria-label="Prsten zoomu"><span>zoom<br><small id="ezNote">levá ruka</small></span></div>
@@ -646,7 +652,7 @@ const LENSES = [
 ];
 
 const LEVELS = [
-  { key:"exp", store:"l2", scene:"city", sceneEV:13, temp:5300, bgDist:18, start:{N:22, T:"1/8000", ISO:25600, D:0.3, WB:"k10000"},
+  { key:"exp", store:"l2", af:true, scene:"city", sceneEV:13, temp:5300, bgDist:18, start:{N:22, T:"1/8000", ISO:25600, D:0.3, WB:"k10000"},
     title:"Expozice a pohyb", place:"Ulice ve městě", eyebrow:"Level 1 · Expozice a pohyb", h2:"Ulice v plném světle",
     story:"Naproti přes ulici stojí okrový dům, chodí lidi a jezdí auta. Nastav správnou expozici i vyvážení bílé, pak pohyb zmraz a nakonec ho nech rozmazat.",
     shots:[{id:"exp", name:"Správná expozice", short:"Okrový dům, správný jas i barvy (WB)"},
@@ -658,7 +664,7 @@ const LEVELS = [
     story:"Učitelé fotografie tvrdí, že hloubku ostrosti neovládáš. Dokaž jim opak dvěma snímky. Rozhoduje kvalita, nejvíc 5 hvězdiček za snímek.",
     shots:[{id:"deep", name:"Všechno ostré", short:"Kytka i les ostré"}, {id:"shallow", name:"Jen kytka ostrá", short:"Les co nejvíc rozmazaný"}],
     spawn:{from:[0,1.62,7.5], to:[0,1.62,3.2], yaw:0.06, pitch:-0.18}, arrive:"Přicházíš na louku u lesa…" },
-  { key:"portrait", store:"l3", scene:"meadow", model:true, sceneEV:11, temp:6300, bgDist:20, start:{N:4, T:"1/125", ISO:400, D:1000, WB:"auto"},
+  { key:"portrait", store:"l3", af:true, scene:"meadow", model:true, sceneEV:11, temp:6300, bgDist:20, start:{N:4, T:"1/125", ISO:400, D:1000, WB:"auto"},
     title:"Portrét a ohnisko", place:"Model na louce", eyebrow:"Level 3 · Portrét a ohnisko", h2:"Obličej a ohnisko",
     story:"Na louce čeká model. Ukaž oba extrémy, širokoúhlé sklo zblízka a dlouhé sklo z dálky, a pak udělej ideální portrét. Objektivy měníš v brašně.",
     shots:[{id:"wide", name:"Extrém: širokoúhlé sklo", short:"24 mm zblízka, obličej jako karikatura"},
@@ -686,7 +692,7 @@ const st = {
   ti: SHUTTERS.findIndex(s => s.l === L.start.T),
   ii: ISOS.indexOf(L.start.ISO),
   fi: 0, focus: L.start.D,
-  yaw: 0.06, pitch: -0.2, ready:false, shot:0, roll:0, tripod:false, height:1.62, cap:true, mode:"M", evc:0, pshift:0, wbi:WB_PRESETS.findIndex(w => w.id === LEVELS[0].start.WB)
+  yaw: 0.06, pitch: -0.2, ready:false, shot:0, roll:0, tripod:false, height:1.62, cap:true, af:false, mode:"M", evc:0, pshift:0, wbi:WB_PRESETS.findIndex(w => w.id === LEVELS[0].start.WB)
 };
 const N = () => APERTURES[st.ni];
 const T = () => SHUTTERS[st.ti].t;
@@ -1455,6 +1461,7 @@ function refresh(){
   const r = Math.round(o*10)/10;
   $("meterVal").textContent = Math.abs(o) > 3 ? (o>0 ? "+3▸" : "◂−3") : (r>0?"+":r<0?"−":"±") + Math.abs(r).toFixed(1).replace(".",",");
   $("gearLine").textContent = `${st.body.name} · ${st.lens.name}`;
+  $("iAF").textContent = st.af && L.af ? "AF" : "MF"; vf.classList.toggle("afon", !!(st.af && L.af));
   $("iC").textContent = st.mode !== "M" && st.evc ? "± " + (st.evc > 0 ? "+" : "−") + Math.abs(st.evc).toFixed(1).replace(".",",") : "";
 }
 
@@ -1556,7 +1563,17 @@ const btnLabel = (txt, w=128) => new THREE.MeshBasicMaterial({map:cnv(w, 64, (g,
 /* lens (rebuilt when the lens changes) */
 let lensG = null, focusRing = null, zoomRing = null, lensCap = null;
 // [length from the mount, radius] in cm, after real Z-mount lenses (24-70 kept a bit shorter than the real 142 mm)
-const LENS_GEO = {"50":[8.6,3.8],"85":[9.9,3.75],"8512":[14.1,5.1],"1424":[12.5,4.45],"2470":[12.6,4.45],"kit":[6.2,3.5],"70200":[22,4.45]};
+// [length from the mount, barrel radius] in cm after real Z-mount lenses, plus a shape that tells the type at a glance
+const LENS_GEO = {"50":[8.6,3.8],"85":[9.9,3.75],"8512":[14.1,5.1],"1424":[12.5,4.0],"2470":[12.6,4.45],"kit":[6.2,3.3],"70200":[22,4.45]};
+const LENS_SHAPE = {
+  "50":   {type:"prime", front:3.8},
+  "85":   {type:"prime", front:3.85},
+  "8512": {type:"prime", front:5.3},
+  "1424": {type:"wide",  front:4.9},
+  "2470": {type:"zoom",  front:4.45},
+  "kit":  {type:"kit",   front:3.45},
+  "70200":{type:"tele",  front:4.45}
+};
 const pOf = d => d >= 999 ? 0 : 1/Math.sqrt(d);
 const FK = 0.2; // fraction of the circumference per unit of 1/sqrt(distance)
 function ringTex(labels, ridgeFrac, h = 160){
@@ -1572,34 +1589,77 @@ function buildLens(){
   if (lensG) rig.remove(lensG);
   lensG = new THREE.Group(); rig.add(lensG);
   const [L, R] = LENS_GEO[st.lens.id] || [9, 3.6], z0 = -2.85, isZoom = st.lens.focals.length > 1;
+  const SH = LENS_SHAPE[st.lens.id] || {type:"prime", front:R}, F = SH.front;
+  const wide = SH.type === "wide", tele = SH.type === "tele";
   lensG.position.set(0, -0.6, 0);
-  lensG.add(at(cylZ(R, L, MAT.dark), 0, 0, z0 - L/2));
-  lensG.add(at(cylZ(R - 0.25, 0.35, MAT.metal), 0, 0, z0 - L - 0.1));
-  const glass = new THREE.Mesh(new THREE.CircleGeometry(R - 0.5, 40), MAT.glass); glass.rotation.y = Math.PI; lensG.add(at(glass, 0, 0, z0 - L - 0.28));
+  // barrel as a turned profile: [radius, distance from the mount]
+  const prof = wide
+    ? [[3.15,0],[3.3,0.25],[R*0.96,0.5],[R,0.8],[R,L*0.58],[F*0.97,L*0.82],[F,L-0.25],[F,L],[F-0.35,L]]
+    : SH.type === "kit"
+    ? [[3.15,0],[3.25,0.25],[R,0.5],[R,L*0.5],[F,L*0.55],[F,L],[F-0.3,L]]
+    : [[3.15,0],[3.3,0.25],[R*0.96,0.5],[R,0.8],[R,L-0.5],[F,L-0.3],[F,L],[F-0.35,L]];
+  const lathe = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 56); lathe.rotateX(-Math.PI/2);
+  const barrelMat = SH.type === "kit" ? std(0x22252a, {roughness:0.45}) : MAT.dark;
+  lensG.add(at(new THREE.Mesh(lathe, barrelMat), 0, 0, z0));
+  let frontZ = z0 - L;
+  if (wide){
+    // bulging front element and a built-in petal hood
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(F*0.86, 40, 16, 0, Math.PI*2, 0, 0.62), MAT.glass); dome.rotation.x = -Math.PI/2; lensG.add(at(dome, 0, 0, frontZ + F*0.86*Math.cos(0.62) + 0.05));
+    [[0, 1.25, 1.6], [Math.PI, 1.25, 1.6], [Math.PI/2, 0.8, 0.9], [-Math.PI/2, 0.8, 0.9]].forEach(([a, w, h]) => {
+      const pet = new THREE.Mesh(new THREE.CylinderGeometry(F + 0.25, F + 0.12, h, 24, 1, true, a - w/2, w), std(0x15161a, {side:THREE.DoubleSide}));
+      pet.rotation.x = Math.PI/2; lensG.add(at(pet, 0, 0, frontZ - h/2 + 0.1));
+    });
+  } else {
+    const glass = new THREE.Mesh(new THREE.CircleGeometry(F - 0.5, 40), MAT.glass); glass.rotation.y = Math.PI; lensG.add(at(glass, 0, 0, frontZ + 0.05));
+    lensG.add(at(cylZ(F - 0.3, 0.3, MAT.metal), 0, 0, frontZ - 0.05));
+  }
+  if (tele){
+    // tripod collar with foot, and a long hood
+    lensG.add(at(cylZ(R + 0.28, 1.3, std(0x2e3136, {roughness:0.5})), 0, 0, z0 - L*0.32));
+    lensG.add(at(new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.0, 1.1), std(0x2e3136)), 0, -R - 0.9, z0 - L*0.32));
+    lensG.add(at(new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.35, 4.2), std(0x2e3136)), 0, -R - 2.0, z0 - L*0.32));
+    const hood = new THREE.Mesh(new THREE.CylinderGeometry(F + 0.5, F + 0.3, 4.5, 40, 1, true), std(0x141518, {side:THREE.DoubleSide})); hood.rotation.x = Math.PI/2;
+    lensG.add(at(hood, 0, 0, frontZ - 2.2)); frontZ -= 4.4;
+  }
+  if (SH.id === "8512" || st.lens.id === "8512") lensG.add(at(cylZ(F + 0.02, 0.12, MAT.amber), 0, 0, z0 - L + 0.9));
   // lens cap: on at the start of every level, nobody tells you
+  const capR = (tele ? F + 0.55 : wide ? F + 0.32 : F + 0.08);
   const capFace = cnv(256, 256, (g) => { g.fillStyle = "#141517"; g.fillRect(0,0,256,256); g.strokeStyle = "#2a2d31"; g.lineWidth = 10; g.beginPath(); g.arc(128,128,112,0,7); g.stroke(); g.lineWidth = 3; g.beginPath(); g.arc(128,128,70,0,7); g.stroke(); g.fillStyle = "#3a3e44"; g.fillRect(20,118,30,20); g.fillRect(206,118,30,20); });
-  const cap = tagCtl(cylZ(R + 0.08, 0.55, [new THREE.MeshStandardMaterial({map:knurlTex(40, "#121315", "#25282c"), roughness:0.8}), new THREE.MeshStandardMaterial({map:capFace, roughness:0.7}), new THREE.MeshStandardMaterial({map:capFace, roughness:0.7})], 48), "cap");
-  lensG.add(at(cap, 0, 0, z0 - L - 0.2)); cap.visible = st.cap; lensCap = cap;
+  const cap = tagCtl(cylZ(capR, wide ? 1.9 : 0.55, [new THREE.MeshStandardMaterial({map:knurlTex(40, "#121315", "#25282c"), roughness:0.8}), new THREE.MeshStandardMaterial({map:capFace, roughness:0.7}), new THREE.MeshStandardMaterial({map:capFace, roughness:0.7})], 48), "cap");
+  lensG.add(at(cap, 0, 0, frontZ - (wide ? 0.75 : 0.2))); cap.visible = st.cap; lensCap = cap;
   const nameP = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.5), new THREE.MeshBasicMaterial({map:cnv(512, 72, (g,W,H) => { g.fillStyle = "#d9d5cc"; g.font = "bold 40px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(st.lens.name.replace(",","."), W/2, H/2); }), transparent:true}));
   nameP.geometry.rotateX(-Math.PI/2); if (!isZoom) lensG.add(at(nameP, 0, R + 0.01, z0 - 0.9));
-  const fLen = isZoom ? 1.8 : Math.min(3.2, L*0.42), fz = z0 - L + 0.6 + fLen/2;
+  // focus ring: behind the front section
+  const frontStart = wide ? L*0.58 : SH.type === "kit" ? L*0.5 : L - 0.5;
+  const fLen = isZoom ? 1.8 : Math.min(3.2, L*0.42), fz = z0 - frontStart + 0.15 + fLen/2;
   const dl = [[0.3,"0.3"],[0.5,"0.5"],[0.7,"0.7"],[1,"1"],[1.5,"1.5"],[2,"2"],[3,"3"],[5,"5"],[10,"10"],[1000,"∞"]].map(([d,t]) => [0.5 + pOf(d)*FK, t]);
   focusRing = tagCtl(cylZ(R + 0.12, fLen, [new THREE.MeshStandardMaterial({map:ringTex(dl, 0.58), roughness:0.85}), MAT.dark, MAT.dark], 64), "focus");
   lensG.add(at(focusRing, 0, 0, fz));
   lensG.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.45), MAT.amber), 0, R + 0.03, fz + fLen/2 + 0.25));
+  // AF / MF switch on the right side of the barrel
+  const afTex = cnv(256, 128, (g) => { g.fillStyle = "#1b1d20"; g.fillRect(0,0,256,128); g.fillStyle = "#e9e5dc"; g.font = "bold 44px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("AF", 64, 40); g.fillText("MF", 192, 40); g.fillStyle = "#0d0e10"; g.fillRect(30, 76, 196, 34); });
+  const afPlate = tagCtl(new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 2.0), [new THREE.MeshStandardMaterial({map:afTex}), MAT.dark, MAT.dark, MAT.dark, MAT.dark, MAT.dark]), "afmf");
+  afPlate.material[0].map.center.set(0.5, 0.5); afPlate.material[0].map.rotation = 0;
+  const afZ = isZoom ? z0 - 1.3 : z0 - Math.min(L*0.55, 2.4);
+  lensG.add(at(afPlate, R + 0.04, 0.4, afZ));
+  afKnob = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.6), std(0xe9e5dc)); lensG.add(afKnob);
+  afKnob.userData.ctl = "afmf"; afKnob.position.set(R + 0.12, 0.2, afZ); afKnobZ = afZ;
   zoomRing = null;
   const ez = document.querySelector('.es[data-c="zoom"]');
   if (ez){ ez.classList.toggle("disabled", !isZoom); $("ezNote").textContent = isZoom ? "levá ruka" : "pevné sklo"; }
   if (isZoom){
     // the zoom ring takes the whole barrel behind the focus ring
-    const zFront = fz + fLen/2 + 0.55, zBack = z0 - 0.3, zLen = zBack - zFront, zz = (zFront + zBack)/2;
+    const zFront = fz + fLen/2 + 0.55, zBack = z0 - (tele ? L*0.42 : 2.0), zLen = Math.max(1.6, zBack - zFront), zz = zFront + zLen/2;
     const zl = st.lens.focals.map((f,i) => [0.5 + i*0.055, String(f)]);
     zoomRing = tagCtl(cylZ(R + 0.12, zLen, [new THREE.MeshStandardMaterial({map:ringTex(zl, 1 - 70/Math.max(140, Math.round(zLen*78)), Math.max(140, Math.round(zLen*78))), roughness:0.85}), MAT.dark, MAT.dark], 64), "zoom");
     lensG.add(at(zoomRing, 0, 0, zz));
     lensG.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.35), MAT.amber), 0, R + 0.03, zFront - 0.27));
   }
+  updateAfKnob();
   layoutCam();
 }
+let afKnob = null, afKnobZ = 0;
+function updateAfKnob(){ if (afKnob) afKnob.position.z = afKnobZ + (st.af ? -0.55 : 0.55); }
 
 /* floating labels */
 const LABELS = [
@@ -1703,7 +1763,7 @@ let sdPrev = null; const sdHot = {};
 (() => { const m = $("sdM"); for (let v=-3; v<=3; v++){ const i = document.createElement("i"); i.style.left = ((v+3)/6*100)+"%"; if (!v) i.className = "z"; m.appendChild(i); } const em = document.createElement("em"); em.id = "sdNeedle"; m.appendChild(em); })();
 function drawSetDisp(){
   const o = expOffset(), r = Math.round(o*10)/10;
-  const now = {t:SHUTTERS[st.ti].l, n:fmtN(N()), iso:String(ISO()), wb:WB_PRESETS[st.wbi].l, f:FL()+" mm", d:fmtD(st.focus), ev:(Math.abs(o) > 3 ? (o > 0 ? "+3 ▸" : "◂ −3") : (r>0?"+":r<0?"−":"±") + Math.abs(r).toFixed(1).replace(".",",")) + " EV"};
+  const now = {t:SHUTTERS[st.ti].l, n:fmtN(N()), iso:String(ISO()), wb:WB_PRESETS[st.wbi].l, f:FL()+" mm", d:(st.af && L.af ? "AF · " : "") + fmtD(st.focus), ev:(Math.abs(o) > 3 ? (o > 0 ? "+3 ▸" : "◂ −3") : (r>0?"+":r<0?"−":"±") + Math.abs(r).toFixed(1).replace(".",",")) + " EV"};
   $("sdT").textContent = now.t; $("sdN").textContent = now.n; $("sdI").textContent = now.iso; $("sdW").textContent = now.wb; $("sdF").textContent = now.f; $("sdD").textContent = now.d; $("sdE").textContent = now.ev;
   $("sdNeedle").style.left = ((Math.max(-3, Math.min(3, o))+3)/6*100) + "%";
   if (sdPrev) for (const k in now) if (now[k] !== sdPrev[k] && k !== "ev"){
@@ -1729,6 +1789,23 @@ function setMode(m){
   refresh();
 }
 function cycleMode(){ const i = MODE_ORDER.indexOf(st.mode); setMode(MODE_ORDER[(i + 1) % MODE_ORDER.length]); click(0); toast(`Režim ${st.mode}: ${MODE_NAMES[st.mode]}.` + (st.mode === "A" ? " Ty volíš clonu, foťák čas." : st.mode === "S" ? " Ty volíš čas, foťák clonu." : st.mode === "P" ? " Foťák volí clonu i čas, zadním voličem je posuneš." : " Všechno nastavuješ sám.")); }
+function toggleAF(){
+  if (!L.af){ toast("V tomhle levelu ostříš ručně prstenem."); return; }
+  st.af = !st.af; updateAfKnob(); click(0); refresh();
+  toast(st.af ? "AF: foťák zaostří na střed hledáčku, když zmáčkneš spoušť." : "MF: ostříš ručně prstenem.");
+}
+const afRay = new THREE.Raycaster();
+function autofocus(){
+  if (!st.af || !L.af) return false;
+  evaluating = true; updateCamera(); evaluating = false;
+  afRay.setFromCamera({x:0, y:0}, camera);
+  const targets = L.scene === "city" ? [cityG] : [real.visible ? real : bb, ground];
+  if (L.model) targets.unshift(modelG);
+  const hit = afRay.intersectObjects(targets, true).find(h => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return true; });
+  st.focus = hit ? Math.max(0.3, -hit.point.clone().applyMatrix4(camera.matrixWorldInverse).z) : 1000;
+  const pt = $("afpt"); if (pt){ pt.classList.remove("ok"); void pt.offsetWidth; pt.classList.add("ok"); }
+  refresh(); return true;
+}
 function setCap(on){ st.cap = on; if (st.lens && capByLens) capByLens[st.lens.id] = on; if (lensCap) lensCap.visible = on; requestCam(); }
 function camPress(on){ shutterBtn.position.y = on ? 4.16 : 4.28; requestCam(); }
 
@@ -1826,6 +1903,7 @@ const endDrag = e => {
     if (c === "mode") cycleMode();
     if (c === "wb"){ setWbHeld(!camS.wbHeld); if (camS.wbHeld) toast("WB: teď otáčej zadním voličem."); }
     if (c === "cap"){ setCap(false); click(0); }
+    if (c === "afmf") toggleAF();
     if (c === "ev"){ if (st.mode === "M") toast("V manuálu korekce expozice nic nedělá. Přepni volič režimů na P, S nebo A."); else { setEvHeld(!camS.evHeld); if (camS.evHeld) toast("Korekce expozice: teď otáčej zadním voličem."); } }
     if (c === "rec") toast("Video tenhle fotoaparát netočí.");
   }
@@ -2054,7 +2132,7 @@ vf.addEventListener("wheel", e => {
 }, {passive:false});
 (() => {
   const sh = $("eyeShutter"), dof = $("eyeDof");
-  sh.addEventListener("pointerdown", e => { e.stopPropagation(); sh.classList.add("press"); });
+  sh.addEventListener("pointerdown", e => { e.stopPropagation(); sh.classList.add("press"); if (autofocus()){ click(0); click(0.06); } });
   ["pointerup","pointercancel","pointerleave"].forEach(ev => sh.addEventListener(ev, () => sh.classList.remove("press")));
   sh.addEventListener("click", e => { e.stopPropagation(); shoot(); });
   const lean = $("elean"); let hold = 0;
@@ -2410,6 +2488,7 @@ function poseAt(poses, t){
 }
 function applyPose(q){ camPos.set(q.x, q.y, q.z); st.yaw = q.yaw; st.pitch = q.pitch; st.roll = q.roll; if (photoMode) photoMode.t = q.t; }
 function shoot(){
+  if (autofocus()) click(0);
   setLoupe(false);
   if (!st.ready || busy) return;
   busy = true;
@@ -2575,7 +2654,7 @@ function setLevel(i){
   if (L.model) buildModel();
   best = L.shots.map(sh => +store.get(`hl-${L.store}-${sh.id}`) || 0); bestImg = [];
   for (const k in capByLens) delete capByLens[k];
-  st.evc = 0; st.pshift = 0; st.mode = "M";
+  st.evc = 0; st.pshift = 0; st.mode = "M"; if (!L.af) st.af = false;
   setCap(true); st.wbi = WB_PRESETS.findIndex(w => w.id === L.start.WB);
   st.ni = APERTURES.indexOf(L.start.N); st.ti = SHUTTERS.findIndex(x => x.l === L.start.T); st.ii = ISOS.indexOf(L.start.ISO); st.focus = L.start.D;
   applyStyle(style);
