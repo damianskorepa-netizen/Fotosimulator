@@ -35,6 +35,8 @@ button{font:inherit;color:inherit}
 .task span{line-height:1.3}
 .stars{font-size:18px;letter-spacing:2px;color:var(--line);white-space:nowrap}
 .stars .on{color:var(--amber)}
+.sp{background:linear-gradient(90deg,var(--amber) var(--f),#4a5058 var(--f));-webkit-background-clip:text;background-clip:text;color:transparent}
+.paper .sp{background:linear-gradient(90deg,#d18a12 var(--f),#c9c2b0 var(--f));-webkit-background-clip:text;background-clip:text;color:transparent}
 .ghost{background:none;border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
 .ghost:hover{border-color:var(--muted)}
 .shots{flex:1;min-width:240px;display:flex;gap:8px;flex-wrap:wrap}
@@ -1781,40 +1783,52 @@ function analyseComposition(heroPos, heroDepth, heroNdc, subjI = 0){
   if (Math.abs(heroNdc.x)*A + H.r > A || Math.abs(heroNdc.y) + H.r > 1) out.push({s:"no", t:"Okraj snímku uřízl kus květu. Nech kolem kytky trochu místa.", d:-1});
   else if (Math.abs(heroNdc.x) > 0.72 || Math.abs(heroNdc.y) > 0.72) out.push({s:"warn", t:"Kytka je nalepená na okraj. Zkus ji dát do třetiny snímku.", d:-0.5});
   const tilt = Math.abs(st.roll*180/Math.PI);
-  if (tilt >= 1.5 && tilt < 12) out.push({s:"warn", t:`Křivý horizont (${tilt.toFixed(1).replace(".",",")}°). Narovnej foťák, nebo ho nakloň výrazně, ať je vidět záměr.`, d:-0.5});
+  const tl = tilt.toFixed(1).replace(".",",");
+  if (tilt >= 1.5 && tilt < 5) out.push({s:"warn", t:`Horizont by mohl být rovnější (${tl}°). Musel bys ho srovnat v postprodukci, pozor na to.`, d:0});
+  else if (tilt >= 5 && tilt < 12) out.push({s:"warn", t:`Křivý horizont (${tl}°). Buď ho narovnej, nebo foťák nakloň pořádně, aby to byl záběr.`, d:-0.5});
   if (sizeFrac*2 < 0.3 && sizeFrac*2 >= 0.2) out.push({s:"warn", t:"Kytka je v záběru dost malá a ztrácí se. Přibliž ji nebo jdi blíž.", d:-0.5});
-  // mergers: things behind the flower that touch or overlap its head on screen
+  // mergers: things behind the flower that touch or overlap its head on screen.
+  // The penalty grows with how much they overlap, how big and how sharp they are,
+  // so with a large depth of field (sharp background) it matters far more.
   const found = [];
-  const blurNote = depth => cocRef(depth) >= 15 ? " Je sice rozmazaná, ale pořád ruší." : "";
+  const sharpness = d => 1/(1 + cocRef(d)/5);
   const test = (obj, kind) => {
     const dist = Math.hypot(obj.x - H.x, obj.y - H.y);
     if (dist < H.r - obj.r*0.8) return; // (almost) hidden behind the flower head
-    if (kind === "mini" && obj.r < H.r*0.22) return; // too tiny to matter
-    if (obj.d > heroDepth + 0.15 && dist < H.r + obj.r + 0.012) found.push({kind, depth:obj.d, blurred: cocRef(obj.d) >= 15});
+    if (!(obj.d > heroDepth + 0.15 && dist < H.r + obj.r + 0.012)) return;
+    const overlap = Math.min(1, (H.r + obj.r + 0.012 - dist)/(2*Math.min(obj.r, H.r) + 0.012));
+    const size = Math.min(1, obj.r/H.r);
+    found.push({kind, sev: overlap*(0.35 + 0.65*size)*sharpness(obj.d), sharp: cocRef(obj.d) < 15});
   };
   flowers.forEach((f, i) => { if (i === subjI) return; const w = f.head.getWorldPosition(new THREE.Vector3()); const sc = toScreen(w); sc.r = 0.065*FLOWERS[i].s/(sc.d*th); if (sc.d > 0) test(sc, "flower"); });
-  LAYOUT.minis.forEach(m => { const sc = toScreen(new THREE.Vector3(m.x, m.y, m.z)); if (sc.d <= 0) return; sc.r = 0.02/(sc.d*th); test(sc, "mini"); });
+  LAYOUT.minis.forEach(m => { const sc = toScreen(new THREE.Vector3(m.x, m.y, m.z)); if (sc.d <= 0) return; sc.r = 0.02/(sc.d*th); if (sc.r < H.r*0.15) return; test(sc, "mini"); });
   const trunk = (x, z, h, rad) => {
     const a = toScreen(new THREE.Vector3(x, 0, z)), b = toScreen(new THREE.Vector3(x, h, z));
     if (a.d <= heroDepth + 0.15 || b.d <= 0) return;
     const dx = b.x - a.x, dy = b.y - a.y, L2 = dx*dx + dy*dy || 1e-9;
     const t = Math.max(0, Math.min(1, ((H.x - a.x)*dx + (H.y - a.y)*dy)/L2));
     const dist = Math.hypot(a.x + dx*t - H.x, a.y + dy*t - H.y), w = rad/(a.d*th);
-    if (dist < H.r + w + 0.01) found.push({kind:"trunk", depth:a.d, blurred: cocRef(a.d) >= 15});
+    if (dist < H.r + w + 0.01){
+      const overlap = Math.min(1, (H.r + w + 0.01 - dist)/(H.r + w));
+      found.push({kind:"trunk", sev: overlap*0.9*sharpness(a.d), sharp: cocRef(a.d) < 15});
+    }
   };
   LAYOUT.conifers.forEach(c => trunk(c.x, c.z, c.h*0.4, c.h*0.02));
   LAYOUT.leafy.forEach(c => trunk(c.x, c.z, c.h*0.6, c.h*0.025));
-  const pick = k => found.filter(f => f.kind === k);
-  let pen = 0;
-  const add = (list, text, mild) => {
-    if (!list.length) return;
-    const sharp = list.some(f => !f.blurred), d = sharp && !mild ? -1 : -0.5;
-    if (pen + d < -1.5) return; pen += d;
-    out.push({s:sharp ? "no" : "warn", t:text + (sharp ? "" : " Je sice rozmazaná, ale pořád ruší.") + " Posuň se kousek stranou nebo změň výšku, ať má kytka čisté pozadí.", d});
+  let total = 0;
+  const add = (kind, text) => {
+    const list = found.filter(f => f.kind === kind); if (!list.length) return;
+    const sev = Math.min(1.2, list.reduce((a, f) => a + f.sev, 0));
+    let d = -Math.max(0.1, Math.round(sev*10)/10);
+    if (total + d < -1.5) d = -(1.5 + total); if (d > -0.05) return; total += d;
+    const sharp = list.some(f => f.sharp), light = -d <= 0.2;
+    const lead = light ? "Lehce: " : "";
+    const tail = light ? "" : (sharp ? " Pozadí je ostré, takže to hodně ruší. Posuň se kousek stranou nebo změň výšku." : " Je sice rozmazané, ale pořád to ruší. Posuň se kousek stranou nebo změň výšku.");
+    out.push({s: -d >= 0.6 ? "no" : "warn", t: lead + text + tail, d: Math.round(d*10)/10});
   };
-  add(pick("flower"), "Z kytky vyrůstá jiná kytka v pozadí.");
-  add(pick("trunk"), "Z kytky vyrůstá kmen stromu.");
-  if (!pick("flower").length) add(pick("mini"), pick("mini").length > 1 ? "Do květu zasahují kvítka z pozadí." : "Do květu zasahuje kvítek z pozadí.", true);
+  add("flower", "Z kytky vyrůstá jiná kytka v pozadí.");
+  add("trunk", "Z kytky vyrůstá kmen stromu.");
+  add("mini", "Do květu zasahují drobná kvítka z pozadí.");
   return out;
 }
 function evaluate(motionPx = 0, shotIdx = st.shot){
@@ -1888,7 +1902,7 @@ function evaluate(motionPx = 0, shotIdx = st.shot){
   else if (shake <= 3) add("warn","Chvění",`Rozhýbané z ruky. Bezpečný čas je ${minT} s${cropNote}.`, -1.5);
   else add("no","Chvění",`Hodně rozmazané z ruky. Potřebuješ aspoň ${minT} s${cropNote}.`, -3);
 
-  const stars = fail ? 0 : Math.max(1, Math.floor(pts + 1e-6));
+  const stars = fail ? 0 : Math.max(1, Math.round(pts*10)/10);
   return {checks, passed:!fail, stars, shot};
 }
 let busy = false;
@@ -2002,7 +2016,9 @@ window.addEventListener("keydown", e => {
 });
 
 const best = L.shots.map((sh,i) => +store.get("hl-l1-"+sh.id) || 0);
-function paintStars(el, n){ [...el.children].forEach((s,i) => s.classList.toggle("on", i < n)); }
+function starsHTML(n){ return [0,1,2,3,4].map(k => { const f = Math.max(0, Math.min(1, n - k))*100; return `<span class="sp" style="--f:${f}%">★</span>`; }).join(""); }
+function paintStars(el, n){ el.innerHTML = starsHTML(n); el.setAttribute("aria-label", `${String(n).replace(".",",")} z 5`); }
+const fmtStars = n => (Math.round(n*10)/10).toString().replace(".",",");
 const bestImg = [];
 function renderPaper(){
   const box = $("paper"); if (!box) return;
@@ -2010,7 +2026,7 @@ function renderPaper(){
     L.shots.map((sh,i) => `<button type="button" class="item" role="listitem" data-i="${i}" aria-pressed="${i === st.shot}">
       <span class="box">${best[i] ? "✓" : ""}</span>
       <span><span class="t">${i+1}. ${sh.name}</span><br><span class="d">${sh.short}</span>${i === st.shot ? `<br><span class="now">← teď fotím</span>` : ""}</span>
-      <span style="text-align:right"><span class="pst">${[0,1,2,3,4].map(k => `<span class="${k < best[i] ? "on" : ""}">★</span>`).join("")}</span>${bestImg[i] ? `<img class="thumb" src="${bestImg[i]}" alt="Nejlepší fotka">` : ""}</span>
+      <span style="text-align:right"><span class="pst">${starsHTML(best[i])}</span>${best[i] ? ` <span class="d">${fmtStars(best[i])}</span>` : ""}${bestImg[i] ? `<img class="thumb" src="${bestImg[i]}" alt="Nejlepší fotka">` : ""}</span>
     </button>`).join("") +
     `<div class="foot">Klepni na snímek, který chceš fotit.</div><button type="button" class="go" id="paperGo">K oku a fotit ▸</button>`;
   box.querySelectorAll(".item").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); st.shot = +b.dataset.i; renderShots(); }));
@@ -2018,13 +2034,13 @@ function renderPaper(){
 }
 function renderShots(){
   renderPaper();
-  $("shots").innerHTML = L.shots.map((sh,i) => `<button type="button" class="shot" data-i="${i}" aria-pressed="${i === st.shot}"><span class="n">Snímek ${i+1}</span><b>${sh.name}</b><span class="stars">${"★".repeat(5).split("").map((c,k) => `<span class="${k < best[i] ? "on" : ""}">★</span>`).join("")}</span></button>`).join("");
+  $("shots").innerHTML = L.shots.map((sh,i) => `<button type="button" class="shot" data-i="${i}" aria-pressed="${i === st.shot}"><span class="n">Snímek ${i+1}</span><b>${sh.name}</b><span class="stars">${starsHTML(best[i])}</span></button>`).join("");
   $("shots").querySelectorAll(".shot").forEach(b => b.onclick = () => { st.shot = +b.dataset.i; renderShots(); });
   if ($("hudShot")) renderHud();
 }
 function renderHud(){
   const sh = L.shots[st.shot];
-  $("hudShot").innerHTML = `${st.shot+1}/${L.shots.length} · ${sh.name} <span>${[0,1,2,3,4].map(k => `<span class="${k < best[st.shot] ? "on" : ""}">★</span>`).join("")}</span>`;
+  $("hudShot").innerHTML = `${st.shot+1}/${L.shots.length} · ${sh.name} <span>${starsHTML(best[st.shot])}</span>`;
 }
 $("hudShot").addEventListener("click", e => { e.stopPropagation(); st.shot = (st.shot+1) % L.shots.length; renderShots(); });
 $("hudLesson").addEventListener("click", e => { e.stopPropagation(); $("intro").hidden = false; requestAnimationFrame(lensScrollUI); $("startBtn").textContent = "Zpět k focení"; });
@@ -2035,7 +2051,7 @@ function showResult(url, res, img){
   setView("set"); camS.review = true; layoutCam(); updateCam();
   $("resImg").src = url;
   $("resImg").style.imageRendering = STYLES[style].pix ? "pixelated" : "";
-  $("resTitle").textContent = `${res.shot.name}: ${res.passed ? (res.stars === 5 ? "dokonalé" : "splněno") : "ještě ne"}`;
+  $("resTitle").textContent = `${res.shot.name}: ${res.passed ? (res.stars >= 5 ? "dokonalé" : "splněno · " + fmtStars(res.stars) + " ★") : "ještě ne"}`;
   paintStars($("resStars"), res.stars);
   $("resExif").textContent = `${st.body.name} · ${st.lens.name} · ${SHUTTERS[st.ti].l} s · ${fmtN(N())} · ISO ${ISO()} · ${FL()} mm · ostření ${fmtD(st.focus)}`;
   const icon = {ok:"✓", warn:"!", no:"✕"};
