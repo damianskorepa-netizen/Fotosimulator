@@ -2360,8 +2360,8 @@ const lever = at(rbox(1.0, 0.24, 0.6, 0.1, MAT.btn), 6.3, 4.0, -3.4); rig.add(le
 const shutterBtn = tagCtl(at(cylY(0.58, 0.4, MAT.metal), 5.35, 4.28, -3.55), "shutter"); rig.add(shutterBtn);
 const recBtn = tagCtl(at(cylY(0.32, 0.22, MAT.red), 4.35, 3.88, -2.05), "rec"); rig.add(recBtn);
 const isoBtn = tagCtl(at(rbox(1.7, 0.4, 1.05, 0.16, MAT.btn.clone()), 3.35, 3.9, 1.05), "iso"); rig.add(isoBtn);
-const evBtn = tagCtl(at(rbox(1.0, 0.32, 0.7, 0.12, MAT.btn), 6.2, 3.86, 0.95), "ev"); rig.add(evBtn);
-const wbBtn = tagCtl(at(rbox(1.25, 0.4, 1.05, 0.16, MAT.btn), 4.95, 3.9, 1.05), "wb"); rig.add(wbBtn);
+const evBtn = tagCtl(at(rbox(1.0, 0.32, 0.7, 0.12, MAT.btn.clone()), 6.2, 3.86, 0.95), "ev"); rig.add(evBtn);
+const wbBtn = tagCtl(at(rbox(1.25, 0.4, 1.05, 0.16, MAT.btn.clone()), 4.95, 3.9, 1.05), "wb"); rig.add(wbBtn);
 // bigger invisible touch zones around ISO and WB (the buttons themselves look the same)
 const hitM = new THREE.MeshBasicMaterial({visible:false});
 [["iso", 3.2, 1.9, 1.0, 1.6], ["wb", 4.9, 1.5, 0.95, 1.4]].forEach(([n, x, w, z, d]) => { const h = new THREE.Mesh(new THREE.BoxGeometry(w, 1.2, d), hitM); h.position.set(x, 4.2, z); h.userData.ctl = n; h.userData.hit = true; rig.add(h); });
@@ -2590,6 +2590,8 @@ function renderCam(){
   if (focusRing) focusRing.rotation.z = -pOf(st.focus)*FK*Math.PI*2;
   if (zoomRing) zoomRing.rotation.z = -st.fi*0.055*Math.PI*2;
   isoBtn.material.color.copy(camS.isoHeld ? C(0x8a5a14) : C(0x24272b));
+  wbBtn.material.color.copy(camS.wbHeld ? C(0x8a5a14) : C(0x24272b));   // a held button glows amber, like ISO
+  evBtn.material.color.copy(camS.evHeld ? C(0x8a5a14) : C(0x24272b));
   dofBtn3.material.color.copy(st.preview ? C(0x8a5a14) : C(0x24272b));
   cr.render(cs, cc);
   rig.updateMatrixWorld();
