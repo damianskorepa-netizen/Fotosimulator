@@ -342,7 +342,7 @@ button{font:inherit;color:inherit}
 .edof{position:absolute;z-index:4;left:.5%;bottom:14%;width:max(6%,58px);aspect-ratio:1;border-radius:12px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;
   border:1px solid #454a51;background:#24272b;color:var(--ink);font-weight:700;font-size:12px;line-height:1.15}
 .egyro{display:none;position:absolute;z-index:4;left:26%;top:12px;border:1px solid #454a51;background:rgba(17,19,21,.8);color:var(--ink);font-weight:700;font-size:13px;border-radius:8px;padding:7px 12px;cursor:pointer;min-width:78px}
-.vf[data-view="eye"] .egyro:not([hidden]){display:block}
+.vf[data-view="eye"] .egyro:not([hidden]),.vf[data-view="walk"] .egyro:not([hidden]){display:block}
 .egyro.on{border-color:var(--amber);color:#1a1307;background:var(--amber)}
 .edrive{display:none;position:absolute;z-index:4;left:26%;bottom:21%;gap:6px}
 .vf.lv-show[data-view="eye"] .edrive{display:flex}
@@ -1600,13 +1600,13 @@ async function setGyro(on){
 }
 window.addEventListener("devicemotion", e => {
   if (gyroOn && e.rotationRate && (e.rotationRate.beta != null || e.rotationRate.gamma != null)) gyroSeen = true;
-  if (!gyroOn || st.view !== "eye" || atTripod() || !e.rotationRate){ lastGyro = 0; return; }
+  if (!gyroOn || (st.view !== "eye" && st.view !== "walk") || atTripod() || !e.rotationRate){ lastGyro = 0; return; }
   const now = performance.now(), dt = lastGyro ? Math.min(0.1, (now - lastGyro)/1000) : 0; lastGyro = now; if (!dt) return;
   const ang = ((((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 90) % 360) + 360) % 360;
   const a = e.rotationRate.beta || 0, b = e.rotationRate.gamma || 0; // deg/s around the phone's own x and y axes
   let rUp, rRight; // rates around the screen's up and right axes
   if (ang === 90){ rUp = a; rRight = -b; } else if (ang === 270){ rUp = -a; rRight = b; } else { rUp = b; rRight = a; }
-  if (st.vertical){ const t = rUp; rUp = rRight; rRight = -t; } // camera (and phone) turned on its side
+  if (st.vertical && st.view === "eye"){ const t = rUp; rUp = rRight; rRight = -t; } // camera (and phone) turned on its side
   const dz = v => Math.abs(v) < 0.6 ? 0 : v, k = Math.PI/180*dt;
   st.yaw += dz(rUp)*k;
   st.pitch = Math.max(-0.9, Math.min(0.6, st.pitch + dz(rRight)*k));
@@ -3102,7 +3102,7 @@ $("studioBtn").addEventListener("click", e => { e.stopPropagation(); setStudioPa
 $("studioClose").addEventListener("click", e => { e.stopPropagation(); setStudioPanel(false); });
 $("studioPanel").addEventListener("pointerdown", e => e.stopPropagation());
 ["afcBtn","driveBtn","showGo","gyroBtn"].forEach(id => $(id).addEventListener("pointerdown", e => e.stopPropagation()));
-$("gyroBtn").hidden = !gyroOK;
+$("gyroBtn").hidden = !gyroOK; vf.appendChild($("gyroBtn")); // lives outside the eye-only controls, so it shows while walking too
 $("gyroBtn").addEventListener("click", e => { e.stopPropagation(); setGyro(!gyroOn); });
 $("afcBtn").addEventListener("click", e => { e.stopPropagation(); setAfC(!st.afCont); });
 $("driveBtn").addEventListener("click", e => { e.stopPropagation(); setBurst(!st.burst); });
