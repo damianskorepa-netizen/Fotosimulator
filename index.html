@@ -155,6 +155,11 @@ button{font:inherit;color:inherit}
   .vf .edrive{left:12%;bottom:auto;top:calc(max(4%,env(safe-area-inset-top,0px)) + 44px);flex-direction:column}
   .vf .elean{bottom:auto;top:max(4%,env(safe-area-inset-top,0px));left:auto;right:calc(max(.5%,env(safe-area-inset-right,0px)) + max(10%,44px) + 8px);transform:none;display:grid;grid-template-columns:repeat(2,auto)}
   .vf .hpad{right:12%;bottom:max(6%,env(safe-area-inset-bottom,0px))}
+  /* AF point pad sits just above the height wheel, by the shutter, clear of the tilt/grid pad */
+  .vf .afpad{top:auto;right:calc(12% - 6px);bottom:calc(max(6%,env(safe-area-inset-bottom,0px)) + 124px);width:84px;height:84px}
+  .vf .afpad::after{display:none}
+  .vf .afpad button{width:28px;height:28px}
+  .vf .afpad [data-d="u"]{left:28px;top:0} .vf .afpad [data-d="d"]{left:28px;top:56px} .vf .afpad [data-d="l"]{left:0;top:28px} .vf .afpad [data-d="r"]{left:56px;top:28px} .vf .afpad [data-d="c"]{left:28px;top:28px}
   .vf .hjoy{height:96px;width:56px}
   .vf .elean button{min-width:34px;padding:5px 6px}
   .vf .elean #vertBtn.on{color:var(--amber)}
