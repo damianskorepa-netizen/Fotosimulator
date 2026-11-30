@@ -1,4 +1,4 @@
-# Hledáček – fotosimulátor
+# DSLR simulátor
 
 Hra, ve které se učíš fotit v manuálu: clona, čas, ISO, ostření a kompozice v 3D scéně.
 
