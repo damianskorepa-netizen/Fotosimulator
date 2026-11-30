@@ -4190,8 +4190,11 @@ if (fsOK){
 }
 $("startBtn").onclick = () => { if (matchMedia("(pointer:coarse)").matches) goFullscreen(); $("intro").hidden = true; if (!started){ started = true; arriveT = performance.now(); } };
 renderLevels(); fillIntro();
-$("welcomeGo").addEventListener("click", () => { $("welcome").hidden = true; });
-window.addEventListener("keydown", e => { if (!$("welcome").hidden && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); $("welcome").hidden = true; } }, true);
+// browsers only allow fullscreen after a tap, so the first tap on the welcome screen switches it on
+const leaveWelcome = () => { $("welcome").hidden = true; if (typeof goFullscreen === "function") goFullscreen(); };
+$("welcomeGo").addEventListener("click", e => { e.stopPropagation(); leaveWelcome(); });
+$("welcome").addEventListener("click", () => leaveWelcome());
+window.addEventListener("keydown", e => { if (!$("welcome").hidden && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); leaveWelcome(); } }, true);
 $("goBtn").addEventListener("click", () => {
   $("gameOver").hidden = true; crashed = false;
   setLevel(LEVELS.indexOf(L)); started = true; arriveT = performance.now();
