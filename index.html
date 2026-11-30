@@ -1584,32 +1584,38 @@ function evalShow(m, add){
     else add("no","Pohyb", `Modelka je rozmazaná pohybem (${Math.round(px)} px). Na chůzi potřebuješ aspoň 1/500 s.`);
   }
 }
-/* gyroscope aiming at the eye (phones): turn the phone, the camera turns with it */
-let gyroOn = false, lastGyro = 0, gyroSeen = false;
-const gyroOK = !PC && typeof DeviceMotionEvent !== "undefined";
-async function setGyro(on){
+/* gyroscope aiming (phones): the camera follows where the back of the phone points.
+   Uses the phone's orientation, so it works the same in landscape, upright or with the camera turned vertical. */
+let gyroOn = false, gyroSeen = false, gyroPrev = null;
+const gyroOK = !PC && typeof DeviceOrientationEvent !== "undefined";
+async function setGyro(on, quiet){
   const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
-  if (on && typeof DeviceMotionEvent.requestPermission === "function"){ // iPhone asks first (other browsers may answer oddly: then just try)
-    let r = "denied"; try { r = await DeviceMotionEvent.requestPermission(); } catch(_){}
-    if (r !== "granted" && iOS){ toast("Bez povolení pohybu gyroskop nepojede. Povol ho v nastavení Safari."); on = false; }
+  if (on && typeof DeviceOrientationEvent.requestPermission === "function"){ // iPhone asks first
+    let r = "denied"; try { r = await DeviceOrientationEvent.requestPermission(); } catch(_){}
+    if (r !== "granted" && iOS){ if (!quiet) toast("Bez povolení pohybu gyroskop nepojede. Povol ho v nastavení Safari."); on = false; }
   }
-  gyroOn = on; lastGyro = 0; gyroSeen = false;
-  if (on) setTimeout(() => { if (gyroOn && !gyroSeen) toast("Telefon neposílá data z gyroskopu. V náhledu tady to může být blokované, zkus verzi na GitHubu."); }, 2000);
+  gyroOn = on; gyroPrev = null; gyroSeen = false;
   const b = $("gyroBtn"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = on ? "◎ Gyro ✓" : "◎ Gyro";
-  toast(on ? "Gyroskop zapnutý: miř otáčením telefonu. Tažení prstem funguje dál." : "Gyroskop vypnutý.");
+  if (!quiet) toast(on ? "Gyroskop zapnutý: miř otáčením telefonu. Tažení prstem funguje dál." : "Gyroskop vypnutý.");
+  if (on && !quiet) setTimeout(() => { if (gyroOn && !gyroSeen) toast("Telefon neposílá data z gyroskopu. V náhledu tady to může být blokované, zkus verzi na GitHubu."); }, 2000);
 }
-window.addEventListener("devicemotion", e => {
-  if (gyroOn && e.rotationRate && (e.rotationRate.beta != null || e.rotationRate.gamma != null)) gyroSeen = true;
-  if (!gyroOn || (st.view !== "eye" && st.view !== "walk") || atTripod() || !e.rotationRate){ lastGyro = 0; return; }
-  const now = performance.now(), dt = lastGyro ? Math.min(0.1, (now - lastGyro)/1000) : 0; lastGyro = now; if (!dt) return;
-  const ang = ((((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 90) % 360) + 360) % 360;
-  const a = e.rotationRate.beta || 0, b = e.rotationRate.gamma || 0; // deg/s around the phone's own x and y axes
-  let rUp, rRight; // rates around the screen's up and right axes
-  if (ang === 90){ rUp = a; rRight = -b; } else if (ang === 270){ rUp = -a; rRight = b; } else { rUp = b; rRight = a; }
-  if (st.vertical && st.view === "eye"){ const t = rUp; rUp = rRight; rRight = -t; } // camera (and phone) turned on its side
-  const dz = v => Math.abs(v) < 0.6 ? 0 : v, k = Math.PI/180*dt;
-  st.yaw += dz(rUp)*k;
-  st.pitch = Math.max(-0.9, Math.min(0.6, st.pitch + dz(rRight)*k));
+function phoneAim(a, b, g){ // direction the back of the phone looks, in the world: heading (rad, clockwise from north) and elevation
+  const d = Math.PI/180, ca = Math.cos(a*d), sa = Math.sin(a*d), cb = Math.cos(b*d), sb = Math.sin(b*d), cg = Math.cos(g*d), sg = Math.sin(g*d);
+  const vx = -sg*ca - cg*sb*sa, vy = -sg*sa + cg*sb*ca, vz = -cg*cb;
+  return {h: Math.atan2(vx, vy), p: Math.asin(Math.max(-1, Math.min(1, vz)))};
+}
+window.addEventListener("deviceorientation", e => {
+  if (e.alpha == null || e.beta == null || e.gamma == null) return;
+  gyroSeen = true;
+  if (!gyroOn || (st.view !== "eye" && st.view !== "walk") || atTripod()){ gyroPrev = null; return; }
+  const now = phoneAim(e.alpha, e.beta, e.gamma);
+  if (gyroPrev && Math.abs(now.p) < 1.45){ // skip straight up/down, where the heading is undefined
+    let dh = now.h - gyroPrev.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    const dp = now.p - gyroPrev.p;
+    if (Math.abs(dh) < 0.5) st.yaw -= dh;                // turning right = heading grows = camera yaw goes negative
+    if (Math.abs(dp) < 0.5) st.pitch = Math.max(-0.9, Math.min(0.6, st.pitch + dp));
+  }
+  gyroPrev = now;
 });
 /* drive & focus modes for the runway: AF-C keeps tracking while the shutter is half-pressed; series shoots while held */
 let halfHeld = false, halfFocused = false, spaceHeld = false, burst = null, lastAfc = 0;
@@ -4365,7 +4371,7 @@ if (fsOK){
 $("startBtn").onclick = () => { if (matchMedia("(pointer:coarse)").matches) goFullscreen(); $("intro").hidden = true; if (!started){ started = true; arriveT = performance.now(); } };
 renderLevels(); fillIntro();
 // browsers only allow fullscreen after a tap, so the first tap on the welcome screen switches it on
-const leaveWelcome = () => { $("welcome").hidden = true; if (typeof goFullscreen === "function") goFullscreen(); };
+const leaveWelcome = () => { $("welcome").hidden = true; if (typeof goFullscreen === "function") goFullscreen(); if (gyroOK && !gyroOn) setGyro(true, true); }; // gyro on by default (the tap also lets iPhone ask)
 $("welcomeGo").addEventListener("click", e => { e.stopPropagation(); leaveWelcome(); });
 $("welcome").addEventListener("click", () => leaveWelcome());
 window.addEventListener("keydown", e => { if (!$("welcome").hidden && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); leaveWelcome(); } }, true);
