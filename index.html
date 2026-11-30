@@ -2362,6 +2362,9 @@ const recBtn = tagCtl(at(cylY(0.32, 0.22, MAT.red), 4.35, 3.88, -2.05), "rec"); 
 const isoBtn = tagCtl(at(rbox(1.7, 0.4, 1.05, 0.16, MAT.btn.clone()), 3.35, 3.9, 1.05), "iso"); rig.add(isoBtn);
 const evBtn = tagCtl(at(rbox(1.0, 0.32, 0.7, 0.12, MAT.btn), 6.2, 3.86, 0.95), "ev"); rig.add(evBtn);
 const wbBtn = tagCtl(at(rbox(1.25, 0.4, 1.05, 0.16, MAT.btn), 4.95, 3.9, 1.05), "wb"); rig.add(wbBtn);
+// bigger invisible touch zones around ISO and WB (the buttons themselves look the same)
+const hitM = new THREE.MeshBasicMaterial({visible:false});
+[["iso", 3.2, 1.9, 1.0, 1.6], ["wb", 4.9, 1.5, 0.95, 1.4]].forEach(([n, x, w, z, d]) => { const h = new THREE.Mesh(new THREE.BoxGeometry(w, 1.2, d), hitM); h.position.set(x, 4.2, z); h.userData.ctl = n; h.userData.hit = true; rig.add(h); });
 const dofBtn3 = tagCtl(at(cylZ(0.36, 0.3, MAT.btn.clone(), 24), 3.75, -1.5, -2.45), "dof"); rig.add(dofBtn3);
 const btnLabel = (txt, w=128) => new THREE.MeshBasicMaterial({map:cnv(w, 64, (g,W,H) => { g.fillStyle = "#e2ded6"; g.font = "bold 40px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, W/2, H/2+2); }), transparent:true});
 [["ISO", 3.35, 1.05, 1.25, 0.62, 4.11], ["±", 6.2, 0.95, 0.8, 0.4, 4.03], ["WB", 4.95, 1.05, 1.0, 0.5, 4.11]].forEach(([t,x,z,w,h,y]) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), btnLabel(t)); p.geometry.rotateX(-Math.PI/2); rig.add(at(p, x, y, z)); });
@@ -2493,9 +2496,12 @@ const labelEls = LABELS.map(([k, t]) => {
   if (["front","rear","focus","zoom"].includes(k)){
     d.classList.add("grab"); d.innerHTML = `⇆ ${t}`;
     let last = null, acc = 0;
-    d.addEventListener("pointerdown", e => { e.stopPropagation(); d.setPointerCapture(e.pointerId); last = e.clientX; acc = 0; d.classList.add("drag"); });
+    let x0 = 0, y0 = 0, far = false;
+    d.addEventListener("pointerdown", e => { e.stopPropagation(); d.setPointerCapture(e.pointerId); last = e.clientX; acc = 0; x0 = e.clientX; y0 = e.clientY; far = false; d.classList.add("drag"); });
+    d.addEventListener("pointerup", e => { if (!far && Math.hypot(e.clientX - x0, e.clientY - y0) < 8){ const c = pick(e); if (c && !["front","rear","focus","zoom"].includes(c)) tapCtl(c); } });
     d.addEventListener("pointermove", e => {
       if (last === null) return; const dx = e.clientX - last; last = e.clientX;
+      if (Math.hypot(e.clientX - x0, e.clientY - y0) >= 8) far = true;
       if (k === "focus"){ let p = pOf(st.focus) + dx*0.0045; p = Math.max(0, Math.min(1/Math.sqrt(0.3), p)); st.focus = p < 0.03 ? 1000 : 1/(p*p); refresh(); return; }
       if (k === "zoom"){ zoomBy(dx/110); return; }
       acc += dx; while (Math.abs(acc) >= PX[k]){ const s2 = Math.sign(acc); acc -= s2*PX[k]; STEP[k](s2); } refresh();
@@ -2711,9 +2717,14 @@ function pick(e){
   ndc3.set((e.clientX-r.left)/r.width*2-1, -((e.clientY-r.top)/r.height)*2+1);
   ray3.setFromCamera(ndc3, cc);
   if (lensCap) lensCap.layers.set(st.cap ? 0 : 1);
-  const hit = ray3.intersectObjects(rig.children, true)[0];
-  let o = hit && hit.object; while (o && !o.userData.ctl) o = o.parent;
-  return o ? o.userData.ctl : null;
+  let zone = null;
+  for (const h of ray3.intersectObjects(rig.children, true)){
+    let o = h.object; while (o && !o.userData.ctl) o = o.parent;
+    if (!o) return zone;                       // the body is in the way (a zone in front of it still counts)
+    if (!o.userData.hit) return o.userData.ctl; // a real control
+    if (!zone) zone = o.userData.ctl;           // touch zone: use it unless a real control lies under it
+  }
+  return zone;
 }
 let cdrag = null;
 const cptr = new Map(); let pinch = null;
@@ -2784,7 +2795,11 @@ const endDrag = e => {
   if (c === "dof"){ st.preview = false; requestCam(); }
   if (c === "shutter"){ camPress(false); if (!moved) shoot(); }
   if (!moved && camS.review && !c){ openFull(); }
-  if (!moved){
+  if (!moved) tapCtl(c);
+  cdrag = null;
+};
+function tapCtl(c){
+  {
     if (c === "iso"){ setIsoHeld(!camS.isoHeld); if (camS.isoHeld) toast("ISO: teď otáčej zadním voličem."); }
     if (c === "mode") cycleMode();
     if (c === "wb"){ setWbHeld(!camS.wbHeld); if (camS.wbHeld) toast("WB: teď otáčej zadním voličem."); }
@@ -2793,8 +2808,7 @@ const endDrag = e => {
     if (c === "ev"){ if (st.mode === "M") toast("V manuálu korekce expozice nic nedělá. Přepni volič režimů na P, S nebo A."); else { setEvHeld(!camS.evHeld); if (camS.evHeld) toast("Korekce expozice: teď otáčej zadním voličem."); } }
     if (c === "rec") toast("Video tenhle fotoaparát netočí.");
   }
-  cdrag = null;
-};
+}
 camCanvas.addEventListener("pointerup", endDrag);
 camCanvas.addEventListener("pointercancel", endDrag);
 if (PC) camCanvas.addEventListener("pointermove", e => { if (e.buttons) return; camCanvas.style.cursor = pick(e) ? "ns-resize" : ""; });
