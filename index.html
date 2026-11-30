@@ -281,7 +281,21 @@ button{font:inherit;color:inherit}
 .eshutter{touch-action:none}
 .eshutter.half{box-shadow:0 2px 0 #090a0b,0 0 0 3px rgba(242,169,59,.55)}
 .eshutter.press{box-shadow:0 1px 0 #090a0b,0 0 0 3px var(--amber)}
-.gallery .card{width:min(980px,100%);max-height:calc(100vh - 24px);overflow:auto;display:flex;flex-direction:column;gap:12px}
+#gallery{position:absolute;inset:0;z-index:4;display:block;background:rgba(10,11,12,.94);padding:12px 12px 62px;overflow:auto}
+#gallery[hidden]{display:none}
+.vf:not([data-view="card"]) #gallery{display:none}
+.vf[data-view="card"] .cam3d,.vf[data-view="card"] .walkpad,.vf[data-view="card"] .hud,.vf[data-view="card"] .vf-hint,.vf[data-view="card"] .showbar{display:none}
+.gallery .card{width:min(980px,100%);margin:0 auto;display:flex;flex-direction:column;gap:10px;background:none;border:0;box-shadow:none;padding:0}
+.gnav{display:flex;align-items:center;gap:10px}
+.gnav button{min-width:44px;font-size:18px}
+.gnav span{font:600 13px var(--mono,ui-monospace,monospace);color:var(--muted)}
+.gsub{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.gsub button{border:1px solid var(--line);background:var(--plate-2);color:var(--ink);border-radius:8px;padding:8px 10px;font:600 13px var(--ui);cursor:pointer}
+.gsub button.pick{border-color:var(--amber)}
+.gsub button.confirm{background:var(--amber);color:#1a1307;border-color:var(--amber)}
+.gsub .done{border:1px dashed var(--line);border-radius:8px;padding:7px 10px;font:600 12.5px var(--ui);color:var(--muted)}
+.gsub .done b{color:#7ad07a}
+.gthumb .tick{position:absolute;right:4px;bottom:3px;background:#2f8a46;color:#fff;font:700 11px var(--ui);border-radius:5px;padding:1px 5px}
 .gallery .ghead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .ggrid[hidden],.gprev[hidden]{display:none}
@@ -291,7 +305,7 @@ button{font:inherit;color:inherit}
 .gthumb:hover,.gthumb:focus-visible{border-color:var(--amber)}
 .gempty{color:var(--muted);margin:20px 0}
 .gprev{display:flex;flex-direction:column;gap:8px;align-items:center}
-.gprev img{max-width:100%;max-height:calc(100vh - 190px);border-radius:4px;display:block}
+.gprev img{max-width:100%;max-height:calc(100vh - 230px);border-radius:4px;display:block;touch-action:pan-y}
 .gprev img.pixel{image-rendering:pixelated}
 .gprev .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .paper .cardrow{display:flex;align-items:center;gap:12px;margin:2px 0 6px}
@@ -679,7 +693,8 @@ button{font:inherit;color:inherit}
       <button type="button" data-v="set">2 · Nastavit</button>
       <button type="button" data-v="eye">3 · Hledáček</button>
       <button type="button" data-v="bag">4 · Brašna</button>
-      <button type="button" data-v="list">5 · Shot list</button>
+      <button type="button" data-v="card">5 · Karta</button>
+      <button type="button" data-v="list">6 · Shot list</button>
       <button type="button" id="fsBtn" hidden aria-label="Celá obrazovka">⛶</button>
     </div>
     <div class="capwarn" id="capWarn" hidden>KRYTKA!</div>
@@ -757,7 +772,7 @@ button{font:inherit;color:inherit}
       <li><b>Opravdový foťák</b> — voliče, prsteny, tlačítka a hledáček jako na zrcadlovce.</li>
       <li><b>Úkoly</b> — každá lekce má shot list. Foť, kolik chceš, odevzdej nejlepší.</li>
     </ul>
-    <p class="keys">Návody máš vždycky po ruce v shot listu (5) nebo pod tlačítkem <b>? Nápověda</b>.</p>
+    <p class="keys">Fotky najdeš na kartě (5), návody v shot listu (6) nebo pod tlačítkem <b>? Nápověda</b>.</p>
     <button type="button" class="primary big" id="welcomeGo">Začít ▸</button>
   </div>
 </div>
@@ -769,14 +784,16 @@ button{font:inherit;color:inherit}
   </div>
 </div>
 
-<div class="modal gallery" id="gallery" hidden role="dialog" aria-modal="true" aria-labelledby="galTitle">
+<div class="gallery" id="gallery" hidden role="region" aria-labelledby="galTitle">
   <div class="card">
-    <div class="ghead"><div><h2 id="galTitle" style="margin:0">Karta</h2><p class="keys" id="galSub" style="margin:2px 0 0"></p></div><button type="button" class="ghost" id="galClose">Zavřít</button></div>
+    <div class="ghead"><div><h2 id="galTitle" style="margin:0">Karta</h2><p class="keys" id="galSub" style="margin:2px 0 0"></p></div><button type="button" class="ghost" id="galClose" hidden>← Shot list</button></div>
     <div class="ggrid" id="galGrid"></div>
     <div class="gprev" id="galPrev" hidden>
       <img id="galImg" alt="Vybraná fotka">
       <p class="keys" id="galExif"></p>
-      <div class="row"><button type="button" class="primary" id="galSubmit">Odevzdat</button><button type="button" class="ghost" id="galFull">Celá fotka ⤢</button><button type="button" class="ghost" id="galBack">← Zpět na kartu</button></div>
+      <div class="gnav"><button type="button" class="ghost" id="galPrevBtn" aria-label="Předchozí fotka">‹</button><span id="galPos"></span><button type="button" class="ghost" id="galNextBtn" aria-label="Další fotka">›</button></div>
+      <div class="gsub" id="galSubs"></div>
+      <div class="row"><button type="button" class="ghost" id="galFull">Celá fotka ⤢</button><button type="button" class="ghost" id="galBack">← Všechny fotky</button></div>
     </div>
   </div>
 </div>
@@ -785,7 +802,7 @@ button{font:inherit;color:inherit}
     <h2 id="khH" style="margin:0">Klávesy <span style="font-weight:500;color:var(--muted);font-size:15px">? nebo F1 = otevřít/zavřít</span></h2>
     <div class="kgrid">
       <section><h3>Všude</h3><dl>
-        <dt>1 – 5</dt><dd>Procházet · Nastavit · Hledáček · Brašna · Shot list</dd>
+        <dt>1 – 6</dt><dd>Procházet · Nastavit · Hledáček · Brašna · Karta · Shot list</dd>
         <dt>N / Shift+N</dt><dd>další / předchozí snímek ze shot listu</dd>
         <dt>M</dt><dd>režim P / S / A / M</dd>
         <dt>T</dt><dd>stativ (ulice): postavit · nasadit · sundat</dd>
@@ -2287,7 +2304,7 @@ function refresh(){
 /* ===================== 3D camera body (Z7 II–style control layout, unbranded) ===================== */
 let toastT = 0;
 function toast(t){ const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2600); }
-const camS = {isoHeld:false, front:0, rear:0, yaw:0.62, pitch:0.62, wiggle:0, zoom:1, pan:new THREE.Vector3()};
+const camS = {play:null, isoHeld:false, front:0, rear:0, yaw:0.62, pitch:0.62, wiggle:0, zoom:1, pan:new THREE.Vector3()};
 const camCanvas = $("camCanvas"), cam3d = $("cam3d");
 const cr = new THREE.WebGLRenderer({canvas:camCanvas, antialias:true, alpha:true});
 cr.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -2351,7 +2368,7 @@ rig.add(at(rbox(3.6, 2.6, 1.6, 0.6, MAT.dark), 0, 4.3, 2.75));
 rig.add(at(rbox(3.6, 8.4, 3.8, 1.2, MAT.leather), 5.35, -0.45, -3.1));
 rig.add(at(rbox(4.2, 6.6, 0.4, 0.15, MAT.leather), -4.1, -0.6, -2.35));
 const rearScreen = at(new THREE.Mesh(new THREE.PlaneGeometry(8.0, 5.3), new THREE.MeshBasicMaterial({color:0xffffff})), -0.9, -0.7, 2.62);
-rig.add(at(rbox(8.6, 5.9, 0.3, 0.12, MAT.dark), -0.9, -0.7, 2.45)); rig.add(rearScreen);
+rig.add(at(rbox(8.6, 5.9, 0.3, 0.12, MAT.dark), -0.9, -0.7, 2.45)); rig.add(rearScreen); rearScreen.userData.ctl = "screen"; // tap = playback
 rig.add(at(cylZ(3.35, 0.6, MAT.metal), 0, -0.6, -2.55));
 
 /* screens */
@@ -2599,7 +2616,12 @@ function drawScreens(){
     r.strokeStyle = "rgba(255,255,255,.3)"; r.strokeRect(640-212+0.5, 12.5, 200, 78);
     r.fillStyle = "rgba(0,0,0,.6)"; r.fillRect(0, 390, 640, 34);
     r.fillStyle = "#eef0f2"; r.font = "22px monospace"; r.textAlign = "left";
-    r.fillText(`▶  ${SHUTTERS[st.ti].l}  F${fmtN(N()).slice(2)}  ISO ${ISO()}  ${FL()}mm`, 14, 414);
+    if (camS.play !== null && card[camS.play]){
+      const p = card[camS.play];
+      r.fillText(`▶  ${camS.play + 1}/${card.length}  #${p.id}   ‹ přejeď ›   klepni = karta`, 14, 414);
+      r.fillStyle = "rgba(0,0,0,.7)"; r.fillRect(0, 0, 150, 104); r.strokeStyle = "#f2a93b"; r.lineWidth = 3; r.strokeRect(1.5, 1.5, 147, 101);
+      r.fillStyle = "#f2a93b"; r.font = "bold 46px monospace"; r.fillText("✕", 18, 58); r.font = "bold 19px monospace"; r.fillStyle = "#eef0f2"; r.fillText("nastavení", 12, 90);
+    } else r.fillText(`▶  ${SHUTTERS[st.ti].l}  F${fmtN(N()).slice(2)}  ISO ${ISO()}  ${FL()}mm`, 14, 414);
   }
   rsTex.needsUpdate = true;
 }
@@ -2800,6 +2822,7 @@ camCanvas.addEventListener("pointermove", e => {
   if (Math.hypot(e.clientX-cdrag.x, e.clientY-cdrag.y) > 6) cdrag.moved = true;
   const c = cdrag.c;
   if (c === "pan"){ panBy(dx, dy); return; }
+  if (c === "screen"){ if (camS.play !== null){ cdrag.acc += dx; if (Math.abs(cdrag.acc) >= 45){ playStep(cdrag.acc < 0 ? 1 : -1); cdrag.acc = 0; } } return; }
   if (c === "focus"){
     let p = pOf(st.focus) + dx*0.0045/Math.max(1, camS.zoom*0.6);
     p = Math.max(0, Math.min(1/Math.sqrt(0.3), p));
@@ -2827,9 +2850,26 @@ const endDrag = e => {
   if (c === "dof"){ st.preview = false; requestCam(); }
   if (c === "shutter"){ camPress(false); if (!moved) shoot(); }
   if (!moved && camS.review && !c){ openFull(); }
+  if (c === "screen"){ if (!moved) screenTap(e); cdrag = null; return; }
   if (!moved) tapCtl(c);
   cdrag = null;
 };
+/* playback on the rear screen: tap = show the card, swipe = next/previous, tap a photo = open it on the card, tap the ✕ corner = back to settings */
+function startPlay(i){
+  camS.play = Math.max(0, Math.min(card.length - 1, i)); const p = card[camS.play];
+  const im = new Image(); im.onload = () => { if (camS.play === null || card[camS.play] !== p) return; camS.reviewImg = im; const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; c.getContext("2d").drawImage(im, 0, 0); drawHisto(c); updateCam(); }; im.src = p.url;
+  if (!camS.review){ camS.review = true; vf.classList.add("review"); layoutCam(); }
+  updateCam();
+}
+function stopPlay(){ camS.play = null; endReview(); }
+function playStep(d){ if (camS.play === null) return; const i = camS.play + d; if (i >= 0 && i < card.length) startPlay(i); }
+function screenTap(e){
+  if (camS.play === null){ if (!card.length){ toast("Karta je prázdná. Nejdřív něco vyfoť."); return; } startPlay(card.length - 1); return; }
+  const r = camCanvas.getBoundingClientRect(); ndc3.set((e.clientX-r.left)/r.width*2-1, -((e.clientY-r.top)/r.height)*2+1); ray3.setFromCamera(ndc3, cc);
+  const h = ray3.intersectObject(rearScreen)[0];
+  if (h && h.uv && h.uv.x < 0.27 && h.uv.y > 0.7){ stopPlay(); return; } // the ✕ corner (with some slack for fingers)
+  const p = card[camS.play]; stopPlay(); galMode = {browse:true}; galCur = p; setView("card");
+}
 function tapCtl(c){
   {
     if (c === "iso"){ setIsoHeld(!camS.isoHeld); if (camS.isoHeld) toast("ISO: teď otáčej zadním voličem."); }
@@ -2894,8 +2934,10 @@ window.addEventListener("keydown", e => {
   if (k === "2") return setView("set");
   if (k === "3") return setView("eye");
   if (k === "4") return setView("bag");
-  if (k === "5") return setView("list");
+  if (k === "5") return setView("card");
+  if (k === "6") return setView("list");
   if (k === "t" && tpLevel()) return tripodAction();
+  if (st.view === "card" && (k === "arrowright" || k === "arrowleft")){ e.preventDefault(); return galStep(k === "arrowright" ? 1 : -1); }
   if (st.view === "list" && (k === "arrowright" || k === "pagedown")){ e.preventDefault(); return flipPaper(1); }
   if (st.view === "list" && (k === "arrowleft" || k === "pageup")){ e.preventDefault(); return flipPaper(-1); }
   if (k === "n"){ st.shot = (st.shot + (e.shiftKey ? L.shots.length - 1 : 1)) % L.shots.length; renderShots(); toast(`Snímek ${st.shot + 1}: ${L.shots[st.shot].name}`); return; }
@@ -2962,7 +3004,7 @@ window.addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("keyHelp").hidden){ $("keyHelp").hidden = true; return; }
   if ($("result").hidden || e.target.closest?.("input,textarea")) return;
   const k = keyOf(e);
-  if (k === "enter" || k === "5" || k === "backspace"){ e.preventDefault(); $("againBtn").click(); }
+  if (k === "enter" || k === "6" || k === "backspace"){ e.preventDefault(); $("againBtn").click(); }
   else if (k === "3"){ e.preventDefault(); $("setBtn").click(); }
   else if (k === "f"){ e.preventDefault(); $("fullBtn").click(); }
 });
@@ -3000,7 +3042,16 @@ function setHeight(h){
 }
 function setCrouch(on){ setHeight(on ? 0.55 : 1.62); }
 $("crouchBtn").addEventListener("pointerdown", e => e.stopPropagation());
-$("galClose").addEventListener("click", closeGallery);
+$("galClose").addEventListener("click", e => { e.stopPropagation(); closeGallery(); setView("list"); });
+$("galPrevBtn").addEventListener("click", e => { e.stopPropagation(); galStep(-1); });
+$("galNextBtn").addEventListener("click", e => { e.stopPropagation(); galStep(1); });
+$("galFull").addEventListener("click", e => { e.stopPropagation(); if (galCur){ $("fullImg").src = galCur.url; $("fullPhoto").hidden = false; } });
+$("galBack").addEventListener("click", e => { e.stopPropagation(); galCur = null; $("galPrev").hidden = true; $("galGrid").hidden = false; });
+(() => { let sx = null; const im = $("galImg");
+  im.addEventListener("pointerdown", e => { sx = e.clientX; });
+  im.addEventListener("pointerup", e => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 50) galStep(dx < 0 ? 1 : -1); });
+})();
+$("gallery").addEventListener("pointerdown", e => e.stopPropagation());
 ["studioBtn","studioClose"].forEach(id => $(id).addEventListener("pointerdown", e => e.stopPropagation()));
 $("studioBtn").addEventListener("click", e => { e.stopPropagation(); setStudioPanel(!studio.panel); });
 $("studioClose").addEventListener("click", e => { e.stopPropagation(); setStudioPanel(false); });
@@ -3044,6 +3095,8 @@ function setView(v){
   if (v === "set"){ camS.yaw = 0.62; camS.pitch = 0.62; camS.zoom = 1; camS.pan.set(0,0,0); document.querySelectorAll("#camPresets [data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === "all")); }
   if (v === "walk"){ camS.zoom = 1; camS.pan.set(0,0,0); }
   if (v === "list") renderPaper();
+  $("gallery").hidden = v !== "card"; if (v === "card") renderCard();
+  if (v !== "set"){ camS.play = null; camS.reviewImg = null; }
   if (v === "bag") renderBag();
   $("vfHint").innerHTML = VIEW_HINT[v] + (v === "eye" ? "<br>Optický hledáček: jas, šum a nastavenou clonu uvidíš až na fotce." : "");
   $("vfHint").style.opacity = 1;
@@ -3657,8 +3710,8 @@ function finishExposure(tEnd){
   if (ex.quiet && burst){ burst.frames.push(1); setTimeout(() => { $("flash").classList.remove("on"); camPress(false); }, 30); busy = false; return; }
   setTimeout(() => {
     $("flash").classList.remove("on"); camPress(false);
-    camS.reviewImg = out; busy = false;
-    toast(`Na kartě: ${card.length} ${card.length === 1 ? "fotka" : card.length < 5 ? "fotky" : "fotek"}. Odevzdáš je v shot listu (5).`);
+    busy = false;
+    toast(`Na kartě: ${card.length} ${card.length === 1 ? "fotka" : card.length < 5 ? "fotky" : "fotek"}. Prohlédneš a odevzdáš je na kartě (5).`);
   }, 120);
 }
 window.addEventListener("keydown", e => {
@@ -4048,34 +4101,45 @@ function resFor(photo, k){
   return {checks:[{s:"no", k:"Úkol", t, d:0}], passed:false, stars:0, shot:sh};
 }
 /* gallery: browse the card, or pick one photo to hand in for a task */
-let galMode = null; // {pick: k} or {browse: true}
-function openGallery(mode){
-  galMode = mode; const g = $("gallery");
-  $("galTitle").textContent = mode.pick !== undefined ? `Odevzdat: ${L.shots[mode.pick].name}` : `Karta · ${card.length} ${card.length === 1 ? "fotka" : card.length < 5 ? "fotky" : "fotek"}`;
-  $("galSub").textContent = mode.pick !== undefined ? `${L.shots[mode.pick].short}. Vyber jednu fotku, odevzdání je konečné.` : "Fotky se hodnotí až při odevzdání v shot listu.";
+let galMode = {browse:true}, galCur = null, galConfirm = null;
+function openGallery(mode){ galMode = mode || {browse:true}; if (st.view !== "card") setView("card"); else renderCard(); }
+function renderCard(){
+  const pick = galMode.pick !== undefined;
+  $("galTitle").textContent = pick ? `Odevzdat: ${L.shots[galMode.pick].name}` : `Karta · ${card.length} ${card.length === 1 ? "fotka" : card.length < 5 && card.length ? "fotky" : "fotek"}`;
+  $("galSub").textContent = pick ? `${L.shots[galMode.pick].short}. Klepni na fotku a odevzdej ji. Odevzdání je konečné.` : "Klepni na fotku. U každé ji můžeš odevzdat k úkolu ze shot listu, hodnocení uvidíš až potom.";
+  $("galClose").hidden = !pick;
   const grid = $("galGrid");
-  grid.innerHTML = card.length ? card.slice().reverse().map(p => `<button type="button" class="gthumb${p.vertical ? " v" : ""}" data-id="${p.id}"><img src="${p.thumb}" alt="Fotka ${p.id}"><span>#${p.id}</span></button>`).join("")
+  const tickOf = p => subm.map((sb, k) => sb && sb.id === p.id ? k + 1 : 0).filter(Boolean);
+  grid.innerHTML = card.length ? card.slice().reverse().map(p => { const t = tickOf(p); return `<button type="button" class="gthumb${p.vertical ? " v" : ""}" data-id="${p.id}"><img src="${p.thumb}" alt="Fotka ${p.id}"><span>#${p.id}</span>${t.length ? `<em class="tick">✓ úkol ${t.join(", ")}</em>` : ""}</button>`; }).join("")
     : `<p class="gempty">Karta je prázdná. Jdi fotit (3 = k oku).</p>`;
   grid.querySelectorAll(".gthumb").forEach(b => b.onclick = e => { e.stopPropagation(); galPreview(card.find(p => p.id === +b.dataset.id)); });
-  $("galPrev").hidden = true; grid.hidden = false; g.hidden = false;
+  if (galCur && card.includes(galCur)) galPreview(galCur); else { $("galPrev").hidden = true; grid.hidden = false; }
 }
 function galPreview(p){
+  galCur = p; galConfirm = null;
   $("galGrid").hidden = true; const pv = $("galPrev"); pv.hidden = false;
   $("galImg").src = p.url; $("galImg").classList.toggle("pixel", !!STYLES[style].pix);
   $("galExif").textContent = `#${p.id} · ${p.exif}`;
-  const pick = galMode.pick !== undefined;
-  $("galSubmit").hidden = !pick; $("galSubmit").textContent = pick ? `Odevzdat jako „${L.shots[galMode.pick].name}“` : "";
-  $("galSubmit").onclick = e => { e.stopPropagation(); submitPhoto(galMode.pick, p); };
-  $("galFull").onclick = e => { e.stopPropagation(); $("fullImg").src = p.url; $("fullPhoto").hidden = false; };
-  $("galBack").onclick = e => { e.stopPropagation(); pv.hidden = true; $("galGrid").hidden = false; };
+  const idx = card.indexOf(p); $("galPos").textContent = `${idx + 1} / ${card.length}`;
+  $("galPrevBtn").disabled = idx <= 0; $("galNextBtn").disabled = idx >= card.length - 1;
+  renderSubs();
 }
-function closeGallery(){ $("gallery").hidden = true; galMode = null; }
+function renderSubs(){
+  const p = galCur, box = $("galSubs"); if (!p) return;
+  const order = L.shots.map((_, k) => k); if (galMode.pick !== undefined) order.sort((a, b) => (b === galMode.pick) - (a === galMode.pick));
+  box.innerHTML = order.map(k => { const sb = subm[k], sh = L.shots[k];
+    if (sb) return `<span class="done">${sh.name}: <b>odevzdáno${sb.id === p.id ? " (tahle)" : ""}</b> · ${fmtStars(sb.stars)} ★</span>`;
+    return `<button type="button" data-k="${k}" class="${galConfirm === k ? "confirm" : galMode.pick === k ? "pick" : ""}">${galConfirm === k ? `Opravdu odevzdat jako „${sh.name}“?` : `☐ Odevzdat jako „${sh.name}“`}</button>`; }).join("");
+  box.querySelectorAll("button[data-k]").forEach(b => b.onclick = e => { e.stopPropagation(); const k = +b.dataset.k; if (galConfirm === k) submitPhoto(k, p); else { galConfirm = k; renderSubs(); } });
+}
+function galStep(d){ if (!galCur) return; const i = card.indexOf(galCur) + d; if (i >= 0 && i < card.length) galPreview(card[i]); }
+function closeGallery(){ galMode = {browse:true}; galCur = null; }
 function submitPhoto(k, p){
   const res = resFor(p, k);
   subm[k] = {id: p.id, stars: res.stars, url: p.url, thumb: p.thumb};
   if (res.stars > best[k]){ best[k] = res.stars; store.set(`hl-${L.store}-${L.shots[k].id}`, res.stars); }
   bestImg[k] = p.thumb;
-  closeGallery(); renderShots(); updCardCount();
+  galMode = {browse:true}; renderShots(); updCardCount(); renderCard();
   showVerdict(p, res, k);
 }
 function showVerdict(p, res, k){
@@ -4090,8 +4154,8 @@ function showVerdict(p, res, k){
   const left = L.shots.map((_, i) => i).filter(i => !subm[i]);
   $("nextNote").textContent = left.length ? `Zbývá odevzdat: ${left.map(i => L.shots[i].name).join(", ")}.` : `Shot list odevzdaný · průměr ${fmtStars(subm.reduce((a, s) => a + s.stars, 0)/L.shots.length)} ★`;
   const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; c.getContext("2d").drawImage(im, 0, 0); drawHisto(c); }; im.src = p.url;
-  $("againBtn").textContent = "Zpět na shot list"; $("setBtn").textContent = "K oku a fotit";
-  r.hidden = false; $("againBtn").focus();
+  $("againBtn").textContent = "Zpět na kartu"; $("setBtn").textContent = "K oku a fotit";
+  r.hidden = false; $("againBtn").focus({preventScroll:true}); r.querySelector(".card").scrollTop = 0;
 }
 function newAttempt(){ subm = []; renderShots(); updCardCount(); toast("Nový pokus: odevzdání smazané, fotky na kartě zůstaly."); }
 function showResult(url, res, img){
@@ -4125,12 +4189,13 @@ function showResult(url, res, img){
 function openFull(){ if (!$("resImg").src) return; $("fullImg").src = $("resImg").src; $("fullPhoto").classList.toggle("pixel", !!STYLES[style].pix); $("fullPhoto").hidden = false; }
 $("fullBtn").onclick = openFull;
 $("fullPhoto").addEventListener("click", () => $("fullPhoto").hidden = true);
-window.addEventListener("keydown", e => { if (e.key === "Escape"){ if (!$("fullPhoto").hidden) $("fullPhoto").hidden = true; else if (!$("gallery").hidden) closeGallery(); } });
+window.addEventListener("keydown", e => { if (e.key === "Escape"){ if (!$("fullPhoto").hidden) $("fullPhoto").hidden = true; else if (st.view === "card" && galCur){ galCur = null; $("galPrev").hidden = true; $("galGrid").hidden = false; } } });
 window.addEventListener("keyup", e => { if (e.code === "Space"){ spaceHeld = false; if (burst) endBurst(); } });
 function endReview(){ vf.classList.remove("review"); camS.review = false; camS.reviewImg = null; updateCam(); layoutCam(); }
-$("againBtn").onclick = () => { $("result").hidden = true; $("result").classList.remove("withphoto"); setView("list"); };
+$("againBtn").onclick = () => { $("result").hidden = true; $("result").classList.remove("withphoto"); setView("card"); };
 $("setBtn").onclick = () => { $("result").hidden = true; $("result").classList.remove("withphoto"); setView("eye"); };
 vf.appendChild($("result"));
+vf.appendChild($("gallery"));
 $("lessonBtn").onclick = () => { $("intro").hidden = false; $("startBtn").textContent = "Zpět k focení"; requestAnimationFrame(lensScrollUI); };
 let started = false;
 const LV_ART = ["🌼", "🏛️", "🙂", "👗", "🍎"];
@@ -4153,7 +4218,7 @@ function setLevel(i){
   L = LEVELS[i]; st.shot = 0; paperPage = 0; st.tripod = false; vf.classList.remove("ontripod", "tpfar"); tripod.up = false; if (tripod.g) tripod.g.visible = false; if (tripod.cam) tripod.cam.visible = false;
   if (L.scene === "city") buildCity();
   if (L.model) buildModel();
-  card = []; subm = []; updCardCount(); if (typeof closeGallery === "function") closeGallery();
+  card = []; subm = []; updCardCount(); if (typeof closeGallery === "function") closeGallery(); camS.play = null;
   if (L.scene === "show") buildShow();
   if (L.scene === "still") buildStudio();
   vf.classList.toggle("lv-still", L.key === "still"); if (studio.panel) setStudioPanel(false);
