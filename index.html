@@ -276,10 +276,29 @@ button{font:inherit;color:inherit}
 .slot.on{outline:2px solid var(--amber);background:linear-gradient(#4a3f26,#3a3220)}
 .slot.on::after{content:"NASAZENÝ";position:absolute;right:8px;top:6px;font-size:10px;letter-spacing:.1em;color:var(--amber);font-weight:700}
 .paper-wrap{display:none}
-.vf[data-view="list"] .paper-wrap{display:grid;place-items:center;position:absolute;inset:0;z-index:4;background:rgba(10,11,12,.45);padding:12px 12px 64px}
+.vf[data-view="list"] .paper-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:absolute;inset:0;z-index:4;background:rgba(10,11,12,.45);padding:12px 12px 64px}
+.paper{min-height:0;flex:0 1 auto}
+.paper.flipL{animation:flipL .28s ease-out}.paper.flipR{animation:flipR .28s ease-out}
+@keyframes flipL{from{transform:translateX(40px) rotate(1.5deg);opacity:.2}to{transform:rotate(-1.2deg);opacity:1}}
+@keyframes flipR{from{transform:translateX(-40px) rotate(-3deg);opacity:.2}to{transform:rotate(-1.2deg);opacity:1}}
+.pnav{display:flex;align-items:center;gap:6px;background:rgba(17,19,21,.85);border:1px solid var(--line);border-radius:10px;padding:3px;flex:none}
+.pnav button{border:0;background:none;color:var(--ink);font:600 15px var(--ui);padding:6px 14px;border-radius:7px;cursor:pointer;min-width:40px;min-height:34px}
+.pnav button:disabled{opacity:.3;cursor:default}
+.pnav button:not(:disabled):hover{background:var(--plate-2)}
+.pnav span{font:600 13px var(--ui);color:var(--muted);min-width:46px;text-align:center}
+.paper .notes{font-size:20px;line-height:1.15}
+.paper .notes p{margin:6px 0}
+.paper .notes ul{margin:2px 0 8px;padding-left:20px}
+.paper .notes li{margin:3px 0}
+.paper .notes b{color:#1b2a47}
+.paper .hl{background:linear-gradient(transparent 45%,rgba(242,190,60,.55) 45%,rgba(242,190,60,.55) 90%,transparent 90%);padding:0 2px}
+.paper .mono{font-family:var(--mono,ui-monospace,monospace);font-size:14px;line-height:1.5;background:rgba(35,50,79,.06);padding:4px 8px;border-radius:4px}
+.paper .tri{display:block;width:min(320px,100%);margin:2px auto 4px;font-family:"Caveat","Comic Sans MS",cursive}
+.paper .lnk{border:0;background:none;font:inherit;color:#b4660a;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:2px 0}
+.paper .toc{margin-top:10px;font-size:18px;line-height:1.35;border-top:1.5px dashed rgba(35,50,79,.3);padding-top:6px}
 .vf[data-view="list"] .cam3d,.vf[data-view="list"] .walkpad,.vf[data-view="list"] .hud,.vf[data-view="list"] .vf-hint{display:none}
 .paper{--ink2:#23324f;width:min(560px,100%);max-height:100%;overflow:auto;background:#f4f0e4;color:var(--ink2);border-radius:4px;padding:18px 22px 16px 46px;position:relative;
-  transform:rotate(-1.2deg);box-shadow:0 14px 30px rgba(0,0,0,.55),0 2px 0 #d8d2c0;font-family:"Caveat","Comic Sans MS",cursive;
+  transform:rotate(-1.2deg);box-shadow:0 2px 0 #d8d2c0,5px 6px 0 -1px #e8e2d2,10px 12px 0 -2px #dcd5c2,0 18px 34px rgba(0,0,0,.55);font-family:"Caveat","Comic Sans MS",cursive;
   background-image:linear-gradient(to right,transparent 34px,#e3a0a0 34px,#e3a0a0 36px,transparent 36px),repeating-linear-gradient(to bottom,transparent 0 31px,#c9d6ea 31px 32px);background-position:0 0,0 12px}
 .paper::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:22px;margin-left:-45px;background:rgba(242,169,59,.55);transform:rotate(2deg)}
 .paper h4{margin:0 0 4px;font-size:30px;font-weight:700;line-height:1}
@@ -596,7 +615,12 @@ button{font:inherit;color:inherit}
     </div>
     <div class="bag-wrap" id="bagWrap"><div class="bag" id="bag"></div></div>
     <div class="paper-wrap" id="paperWrap">
-      <div class="paper" id="paper" role="list" aria-label="Shot list"></div>
+      <div class="paper" id="paper" aria-label="Shot list a poznámky"></div>
+      <div class="pnav" role="group" aria-label="Listovat v papírech">
+        <button type="button" id="paperPrev" aria-label="Předchozí papír">‹</button>
+        <span id="paperNum">1 / 1</span>
+        <button type="button" id="paperNext" aria-label="Další papír">›</button>
+      </div>
     </div>
     <div class="toast" id="toast" hidden></div>
     <div class="flash" id="flash"></div>
@@ -2075,6 +2099,8 @@ window.addEventListener("keydown", e => {
   if (k === "3") return setView("eye");
   if (k === "4") return setView("bag");
   if (k === "5") return setView("list");
+  if (st.view === "list" && (k === "arrowright" || k === "pagedown")){ e.preventDefault(); return flipPaper(1); }
+  if (st.view === "list" && (k === "arrowleft" || k === "pageup")){ e.preventDefault(); return flipPaper(-1); }
   if (st.view === "set"){
     const map = {q:["front",-1], w:["front",1], a:["rear",-1], s:["rear",1], z:["zoom",-1], x:["zoom",1], f:["focus",-1], g:["focus",1]};
     if (map[k]){ STEP[map[k][0]](map[k][1]); refresh(); }
@@ -2132,7 +2158,7 @@ function setCrouch(on){ setHeight(on ? 0.55 : 1.62); }
 $("crouchBtn").addEventListener("pointerdown", e => e.stopPropagation());
 $("crouchBtn").addEventListener("click", e => { e.stopPropagation(); setCrouch(!st.crouch); });
 const VIEW_HINT = {
-  list:"Shot list: klepni na snímek, který chceš fotit · 3 = k oku",
+  list:"Shot list: klepni na snímek, který chceš fotit · ‹ › , šipky nebo přetažení do strany = listovat v poznámkách · 3 = k oku",
   bag:"Brašna: klepni na objektiv a nasadíš ho · 2 = foťák do ruky · 3 = k oku",
   walk:"WASD / šipky = chůze · táhni = rozhlížení · C = dřep · klikni na foťák nebo 2 = vzít ho do ruky · 3 = k oku",
   set:"Táhni voličem nebo prstenem do strany · ISO: stiskni a toč zadním voličem · táhni mimo ovladače = prohlédnout foťák · 3 = k oku",
@@ -2731,15 +2757,239 @@ function starsHTML(n){ return [0,1,2,3,4].map(k => { const f = Math.max(0, Math.
 function paintStars(el, n){ el.innerHTML = starsHTML(n); el.setAttribute("aria-label", `${String(n).replace(".",",")} z 5`); }
 const fmtStars = n => (Math.round(n*10)/10).toString().replace(".",",");
 let bestImg = [];
+// ---- Notes: extra sheets behind the shot list ----
+const TRI_SVG = `<svg viewBox="0 0 320 236" class="tri" role="img" aria-label="Expoziční trojúhelník: clona ovlivní hloubku ostrosti, čas pohyb, ISO šum">
+  <path d="M160 40 L292 190 L28 190 Z" fill="none" stroke="#23324f" stroke-width="2.5" stroke-linejoin="round"/>
+  <text x="160" y="132" text-anchor="middle" font-size="21" fill="#b4660a">EXPOZICE</text>
+  <text x="160" y="152" text-anchor="middle" font-size="15" fill="#23324f">kolik světla dopadne</text>
+  <text x="160" y="16" text-anchor="middle" font-size="20" font-weight="700" fill="#23324f">CLONA</text>
+  <text x="160" y="33" text-anchor="middle" font-size="15" fill="#b4660a">hloubka ostrosti</text>
+  <text x="28" y="212" text-anchor="middle" font-size="20" font-weight="700" fill="#23324f">ČAS</text>
+  <text x="28" y="229" text-anchor="middle" font-size="15" fill="#b4660a">pohyb</text>
+  <text x="292" y="212" text-anchor="middle" font-size="20" font-weight="700" fill="#23324f">ISO</text>
+  <text x="292" y="229" text-anchor="middle" font-size="15" fill="#b4660a">šum</text>
+</svg>`;
+const NOTES_LEVEL = {
+  exp: [{t:"Úkoly · Expozice a pohyb", h:`
+    <p class="d">Foťák ti někdo rozházel. Nepanikař, jdi popořadě.</p>
+    <p><b>1 · Správná expozice</b></p>
+    <ul>
+      <li>Venku na slunci platí <span class="hl">Sunny 16</span>: f/16 a čas ≈ 1/ISO. Tj. f/16 · 1/100 · ISO 100.</li>
+      <li>ISO 25 600 je nesmysl, venku stačí 100–400. Jinak šum.</li>
+      <li>Ručička expozimetru dole má být na <b>0</b>. Doleva = tma, doprava = přepal.</li>
+      <li>WB 10 000 K dělá obraz oranžový. Slunce ≈ 5 300 K → <b>Denní světlo</b> nebo AUTO.</li>
+      <li>Po fotce koukni na histogram: kopec nemá narážet do krajů.</li>
+    </ul>
+    <p><b>2 · Zmrazit pohyb</b></p>
+    <ul>
+      <li>Chodec ujde ~1,5 m/s, auto ve městě ~14 m/s.</li>
+      <li>Na auto chce <span class="hl">1/1000 a kratší</span>, na chodce stačí ~1/250.</li>
+      <li>Kratší čas = méně světla → otevři clonu (f/4) nebo přidej ISO.</li>
+    </ul>
+    <p><b>3 · Rozmazaný pohyb na 1/30</b></p>
+    <ul>
+      <li>Domy ostré, auta a lidi rozmazaní. Foťák drž v klidu.</li>
+      <li>1/30 pustí hodně světla → přivři clonu na f/16–22 a ISO na minimum.</li>
+      <li>Bonus: táhni foťák spolu s autem (švenk) — auto zůstane ostřejší a pozadí se rozmaže.</li>
+    </ul>
+    <p class="d">Po úkolu se odemkne kolečko režimů P/S/A/M a ± kompenzace.</p>`}],
+  dof: [{t:"Úkoly · Hloubka ostrosti", h:`
+    <p><b>1 · Všechno ostré</b> (kytka i les)</p>
+    <ul>
+      <li>Přivři clonu: <span class="hl">velké číslo = velká hloubka ostrosti</span>. f/11–f/16.</li>
+      <li>Ostři kousek za kytku, ne na nekonečno. Ostrost sahá ~1/3 před a ~2/3 za bod ostření.</li>
+      <li>Kratší ohnisko (24–35 mm) dá víc ostrosti než tele.</li>
+      <li>Pozor na f/22: <b>difrakce</b> celý obraz trochu změkčí.</li>
+      <li>Drž <b>Test clony</b> a uvidíš, co bude ostré.</li>
+    </ul>
+    <p><b>2 · Jen kytka ostrá</b></p>
+    <ul>
+      <li>Otevři clonu naplno: <span class="hl">malé číslo = malá hloubka ostrosti</span>. f/1,4–f/2,8.</li>
+      <li>Jdi ke kytce blíž a přibliž zoomem. Čím blíž a delší ohnisko, tím víc se les rozpije.</li>
+      <li>Ostři přesně na kytku. Pomůže Lupa nebo AF bod přímo na květu.</li>
+      <li>Otevřená clona pustí hodně světla → zkrať čas, ať nepřepálíš.</li>
+      <li>Hlídej, ať kytce neroste jiná kytka z hlavy.</li>
+    </ul>`}],
+  portrait: [{t:"Úkoly · Portrét a ohnisko", h:`
+    <p class="d">Perspektivu (tvar obličeje) určuje <span class="hl">vzdálenost</span>, ne ohnisko. Ohnisko jen určí, kolik z toho se vejde do záběru.</p>
+    <p><b>1 · Extrém: širokoúhlé sklo</b></p>
+    <ul>
+      <li>14–24 mm, a jdi modelce skoro až k nosu.</li>
+      <li>Nos je blízko, uši daleko → nos obří, uši mizí. Karikatura.</li>
+    </ul>
+    <p><b>2 · Extrém: tele zdálky</b></p>
+    <ul>
+      <li>200 mm z velké dálky. Obličej se zploští, pozadí se přiblíží a hodně rozmaže.</li>
+      <li>Na dlouhém skle se víc projeví chvění ruky → kratší čas (≈ 1/ohnisko, tj. 1/250).</li>
+    </ul>
+    <p><b>3 · Ideální portrét</b></p>
+    <ul>
+      <li>85–135 mm ze 2–4 m. Obličej vypadá přirozeně.</li>
+      <li>Clona tak, aby byl <b>celý obličej ostrý</b> — od nosu po uši. Na 85 mm zblízka spíš f/2,8–f/4 než f/1,2.</li>
+      <li>Ostři na <b>oko</b> blíž k tobě.</li>
+      <li>Pozadí daleko za modelkou → krásně se rozpije. Hlídej, ať jí z hlavy nic neroste.</li>
+    </ul>`}]
+};
+const NOTES_GENERAL = [
+  {t:"Expoziční trojúhelník", h:`${TRI_SVG}
+    <p>Světlo do snímku pouštějí tři věci. Každá navíc něco <b>stojí</b>:</p>
+    <ul>
+      <li><b>Clona</b> — díra v objektivu. Víc světla = menší hloubka ostrosti.</li>
+      <li><b>Čas</b> — jak dlouho je závěrka otevřená. Víc světla = rozmazaný pohyb.</li>
+      <li><b>ISO</b> — zesílení signálu. Víc „světla“ = víc šumu.</li>
+    </ul>
+    <p><span class="hl">1 EV (stupeň) = dvakrát víc nebo míň světla.</span> Ubereš stupeň jednou věcí, přidáš ho jinou a jas zůstane stejný:</p>
+    <p class="mono">f/8 · 1/125 · ISO 400<br>= f/5,6 · 1/250 · ISO 400<br>= f/8 · 1/250 · ISO 800</p>
+    <p class="d">Které z nich zvolíš, záleží na tom, co chceš: ostré pozadí? zamrzlý pohyb? čistý obraz?</p>`},
+  {t:"Clona a hloubka ostrosti", h:`
+    <p class="mono">f/1,4 · 2 · 2,8 · 4 · 5,6 · 8 · 11 · 16 · 22</p>
+    <p>Každý krok = poloviční světlo. <span class="hl">Malé číslo = velká díra</span> = hodně světla, málo ostrosti.</p>
+    <p><b>Hloubka ostrosti</b> (co je ostré před a za bodem ostření) roste, když:</p>
+    <ul>
+      <li>přivřeš clonu (větší číslo),</li>
+      <li>jsi dál od objektu,</li>
+      <li>máš kratší ohnisko.</li>
+    </ul>
+    <p><b>Difrakce:</b> od ~f/16 se světlo ohýbá na hranách clony a celý obraz změkne. Nejostřejší bývá f/5,6–f/8.</p>
+    <p><b>Hledáček</b> ukazuje scénu vždy při plně otevřené cloně, aby byl jasný. Skutečnou ostrost ukáže až <b>Test clony</b> (obraz ztmavne, to je správně).</p>`},
+  {t:"Čas a pohyb", h:`
+    <p class="mono">1/8000 … 1/1000 · 1/250 · 1/60 · 1/30 · 1/8 · 1″</p>
+    <p>Jak dlouho dopadá světlo na čip. Dvojnásobný čas = dvojnásobné světlo.</p>
+    <ul>
+      <li><b>Krátký čas</b> zmrazí pohyb: chodec ~1/250, auto ~1/1000, sport 1/2000.</li>
+      <li><b>Dlouhý čas</b> pohyb rozmaže — řeka jako mlha, auta jako šmouhy.</li>
+      <li><b>Chvění z ruky:</b> drž se pravidla <span class="hl">čas ≤ 1/ohnisko</span>. 200 mm → 1/250 a kratší. Delší čas = rozmazané úplně všechno.</li>
+      <li><b>Švenk:</b> dlouhý čas a táhneš foťák s autem → auto ostřejší, pozadí v čarách.</li>
+    </ul>
+    <p class="d">Ve hře se hýbe i to, co se během expozice hýbe doopravdy. Fotka se skládá z celé doby otevření závěrky.</p>`},
+  {t:"ISO a šum", h:`
+    <p class="mono">ISO 100 · 200 · 400 · 800 · 1600 · 3200 · 6400 … 25 600</p>
+    <p>ISO nepřidává světlo. <b>Zesiluje signál</b> z čipu, jako když zesílíš rádio se slabým signálem — s hudbou zesílíš i šum.</p>
+    <ul>
+      <li>ISO 100–400: čistý obraz.</li>
+      <li>1600–6400: zrno je vidět, hlavně ve stínech.</li>
+      <li>12 800 a víc: barevný šum, slévají se detaily.</li>
+    </ul>
+    <p><span class="hl">Pravidlo:</span> nejdřív nastav clonu a čas podle toho, co chceš ukázat. ISO přidej až nakonec, když světlo nestačí.</p>
+    <p class="d">Ve 2. pohledu: drž tlačítko ISO a toč zadním voličem.</p>`},
+  {t:"Vyvážení bílé (WB)", h:`
+    <p>Světlo má barvu. Měří se v <b>kelvinech</b>:</p>
+    <ul>
+      <li>žárovka ~3 000 K (oranžová)</li>
+      <li>zářivka ~4 000 K (zelenkavá)</li>
+      <li>slunce v poledne ~5 300 K</li>
+      <li>zataženo ~6 500 K, stín ~7 500 K (modrá)</li>
+    </ul>
+    <p>Na foťáku nastavuješ, <b>jaké světlo tam je</b>, a foťák ho vyrovná na neutrální bílou.</p>
+    <p><span class="hl">Nastavíš víc K, než je skutečnost → fotka zežloutne.</span> Méně K → zmodrá. Proto 10 000 K na slunci = oranžový obraz.</p>
+    <p class="d">Hledáček je optický, barvu nevidíš upravenou. Výsledek uvidíš až na fotce.</p>`},
+  {t:"Expozimetr, režimy, histogram", h:`
+    <p><b>Expozimetr</b> (stupnice dole): 0 = foťák si myslí, že je to správně. Každá čárka = 1/3 EV.</p>
+    <p><b>Režimy</b> (kolečko nahoře vlevo):</p>
+    <ul>
+      <li><b>M</b> — všechno nastavuješ sám.</li>
+      <li><b>A</b> — ty clonu, foťák čas. Na hloubku ostrosti.</li>
+      <li><b>S</b> — ty čas, foťák clonu. Na pohyb.</li>
+      <li><b>P</b> — foťák obojí, ty jen posouváš kombinaci.</li>
+    </ul>
+    <p><b>± kompenzace</b>: v P/S/A řekneš foťáku „chci o tolik světlejší/tmavší“. Sníh nebo bílý dům foťák jinak udělá šedý.</p>
+    <p><b>Histogram</b> (v rohu výsledku): vlevo stíny, vpravo světla. Hora nalepená na pravý okraj = přepal, který se nedá zachránit.</p>`},
+  {t:"Ohnisko a perspektiva", h:`
+    <ul>
+      <li><b>14–24 mm</b> širokoúhlé: hodně se vejde, zblízka deformuje (velký nos, ujeté rohy).</li>
+      <li><b>35–50 mm</b> normál: zhruba jako oko.</li>
+      <li><b>85–135 mm</b> portrét: přirozený obličej z rozumné dálky.</li>
+      <li><b>200 mm</b> tele: zplošťuje, vybere malý kus pozadí, víc chvění.</li>
+    </ul>
+    <p><span class="hl">Tvar obličeje mění vzdálenost, ne objektiv.</span> Širokoúhlým zdálky a pak výřez = stejná perspektiva jako tele.</p>
+    <p><b>Pevná skla</b> (35/1,4, 50/1,8, 85/1,2) nemají zoom, zato pustí hodně světla → malá hloubka ostrosti. Zoomuješ nohama.</p>
+    <p><b>Kitový zoom</b> 18–55 ztrácí při přiblížení světlo (f/3,5 → f/5,6).</p>
+    <p class="d">Objektivy měníš v Brašně (4).</p>`},
+  {t:"Ostření", h:`
+    <p><b>AF / MF</b> — přepínač na levé straně objektivu.</p>
+    <ul>
+      <li><b>MF</b>: ostříš sám prstenem (levá ruka v hledáčku).</li>
+      <li><b>AF</b>: vybereš <b>AF bod</b> (čtverečky v hledáčku, křížem) a foťák zaostří tam.</li>
+    </ul>
+    <p><b>Spoušť má dva stupně:</b></p>
+    <ul>
+      <li>dotek = <b>namáčknutí</b> → zaostří,</li>
+      <li>táhni dolů = <b>domáčknutí</b> → vyfotí.</li>
+    </ul>
+    <p>Jako na zrcadlovce: zaostři, podrž, dokomponuj, domáčkni.</p>
+    <p><b>Lupa 3×</b> zvětší střed — na přesné ruční ostření.</p>
+    <p><b>Test clony</b> — dokud ho držíš, uvidíš skutečnou hloubku ostrosti.</p>`},
+  {t:"Kompozice", h:`
+    <ul>
+      <li><b>Třetiny:</b> hlavní věc dej na průsečík čar mřížky (▦ v hledáčku), ne doprostřed. Není to zákon, ale funguje.</li>
+      <li><b>Horizont</b> rovně. Pomůže elektronický horizont (⊖) — zezelená, když je foťák v rovině. Do 5° se dá srovnat v postprodukci, ale přijdeš o kraje.</li>
+      <li><b>Srůsty:</b> nic nesmí růst z hlavy — sloup, strom, druhá kytka. Udělej krok stranou nebo změň výšku.</li>
+      <li><b>Ostré pozadí = víc srůstů.</b> Rozmazané pozadí odpustí víc.</li>
+      <li><b>Výška foťáku:</b> kytka z výšky kytky, děti z výšky dětí. Kolečko vpravo dole.</li>
+      <li><b>Na výšku</b> (▯): na postavy a portréty.</li>
+    </ul>
+    <p class="d">Hodnocení hledá, co jsi chtěl vyfotit — to, co je ostré a výrazné.</p>`},
+  {t:"Ovládání", h:`
+    <p><b>Pohledy</b> (lišta nebo čísla):</p>
+    <ul>
+      <li><b>1 Procházet</b> — chůze, foťák na pásku.</li>
+      <li><b>2 Nastavit</b> — foťák v rukou: voliče, ISO, WB, režimy, prohlížení fotek.</li>
+      <li><b>3 Hledáček</b> — foťák u oka.</li>
+      <li><b>4 Brašna</b> — výměna objektivu.</li>
+      <li><b>5 Shot list</b> — tyhle papíry.</li>
+    </ul>
+    <p><b>V hledáčku:</b></p>
+    <ul>
+      <li>vlevo prsteny ostření a zoomu, vpravo clona (přední volič) a čas (zadní volič),</li>
+      <li>levý joystick = chůze, pravé kolečko = výška od lehu po stoj,</li>
+      <li>táhni po obraze = kompozice, ⟲ ⟳ = náklon,</li>
+      <li>▯ na výšku · ▦ mřížka · ⊖ horizont · Lupa · Test clony.</li>
+    </ul>
+    <p class="d">Klávesy: WASD/šipky chůze, Q/W clona, A/S čas, F/G ostření, Z/X zoom, mezerník spoušť.</p>`}
+];
+let paperPage = 0;
+function paperPages(){ return [{t:"Shot list"}, ...(NOTES_LEVEL[L.key] || []), ...NOTES_GENERAL]; }
+function flipPaper(d){
+  const n = paperPages().length, p = Math.max(0, Math.min(n - 1, paperPage + d));
+  if (p === paperPage) return;
+  const box = $("paper"); box.classList.remove("flipL", "flipR"); void box.offsetWidth; box.classList.add(d > 0 ? "flipL" : "flipR");
+  paperPage = p; renderPaper(); box.scrollTop = 0;
+}
+function paperGoTo(p){ paperPage = p; renderPaper(); $("paper").scrollTop = 0; }
+(() => {
+  $("paperPrev").addEventListener("click", e => { e.stopPropagation(); flipPaper(-1); });
+  $("paperNext").addEventListener("click", e => { e.stopPropagation(); flipPaper(1); });
+  let sx = null, sy = 0; const pp = $("paper");
+  pp.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; });
+  pp.addEventListener("pointerup", e => {   // swipe sideways to turn the sheet
+    if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.5) flipPaper(dx < 0 ? 1 : -1);
+  });
+  pp.addEventListener("pointercancel", () => { sx = null; });
+})();
 function renderPaper(){
   const box = $("paper"); if (!box) return;
+  const pages = paperPages(); paperPage = Math.min(paperPage, pages.length - 1);
+  $("paperNum").textContent = `${paperPage + 1} / ${pages.length}`;
+  $("paperPrev").disabled = paperPage === 0; $("paperNext").disabled = paperPage === pages.length - 1;
+  $("paperNext").textContent = paperPage === 0 ? "Poznámky ›" : "›";
+  box.classList.toggle("note", paperPage > 0);
+  if (paperPage > 0){
+    const pg = pages[paperPage];
+    box.innerHTML = `<h4>${pg.t}</h4><div class="notes">${pg.h}</div>` +
+      `<div class="foot"><button type="button" class="lnk" data-p="0">← zpátky na shot list</button></div>`;
+    box.querySelectorAll(".lnk").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); paperGoTo(+b.dataset.p); }));
+    return;
+  }
   box.innerHTML = `<h4>Shot list</h4><div class="sub">Level 1 · pro zlé učitele</div>` +
     L.shots.map((sh,i) => `<button type="button" class="item" role="listitem" data-i="${i}" aria-pressed="${i === st.shot}">
       <span class="box">${best[i] ? "✓" : ""}</span>
       <span><span class="t">${i+1}. ${sh.name}</span><br><span class="d">${sh.short}</span>${i === st.shot ? `<br><span class="now">← teď fotím</span>` : ""}</span>
       <span style="text-align:right"><span class="pst">${starsHTML(best[i])}</span>${best[i] ? ` <span class="d">${fmtStars(best[i])}</span>` : ""}${bestImg[i] ? `<img class="thumb" src="${bestImg[i]}" alt="Nejlepší fotka">` : ""}</span>
     </button>`).join("") +
-    `<div class="foot">Klepni na snímek, který chceš fotit.</div><button type="button" class="go" id="paperGo">K oku a fotit ▸</button>`;
+    `<div class="foot">Klepni na snímek, který chceš fotit.</div><button type="button" class="go" id="paperGo">K oku a fotit ▸</button>` +
+    `<div class="toc"><b>Poznámky</b> (listuj dál): ` + pages.slice(1).map((pg, i) => `<button type="button" class="lnk" data-p="${i+1}">${pg.t}</button>`).join(" · ") + `</div>`;
+  box.querySelectorAll(".toc .lnk").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); paperGoTo(+b.dataset.p); }));
   box.querySelectorAll(".item").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); st.shot = +b.dataset.i; renderShots(); }));
   $("paperGo").addEventListener("click", e => { e.stopPropagation(); setView("eye"); });
 }
@@ -2824,7 +3074,7 @@ function fillIntro(){
   $("startBtn").textContent = "Jdu fotit ▸";
 }
 function setLevel(i){
-  L = LEVELS[i]; st.shot = 0;
+  L = LEVELS[i]; st.shot = 0; paperPage = 0;
   if (L.scene === "city") buildCity();
   if (L.model) buildModel();
   best = L.shots.map(sh => +store.get(`hl-${L.store}-${sh.id}`) || 0); bestImg = [];
