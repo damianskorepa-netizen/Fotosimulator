@@ -295,6 +295,8 @@ button{font:inherit;color:inherit}
 .gsub button.confirm{background:var(--amber);color:#1a1307;border-color:var(--amber)}
 .gsub .done{border:1px dashed var(--line);border-radius:8px;padding:7px 10px;font:600 12.5px var(--ui);color:var(--muted)}
 .gsub .done b{color:#7ad07a}
+.gthumb.chosen{border:2px solid #2f8a46}
+#galAll.confirm{background:#e0443a;border-color:#e0443a;color:#fff}
 .gthumb .tick{position:absolute;right:4px;bottom:3px;background:#2f8a46;color:#fff;font:700 11px var(--ui);border-radius:5px;padding:1px 5px}
 .gallery .ghead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -786,7 +788,7 @@ button{font:inherit;color:inherit}
 
 <div class="gallery" id="gallery" hidden role="region" aria-labelledby="galTitle">
   <div class="card">
-    <div class="ghead"><div><h2 id="galTitle" style="margin:0">Karta</h2><p class="keys" id="galSub" style="margin:2px 0 0"></p></div><button type="button" class="ghost" id="galClose" hidden>← Shot list</button></div>
+    <div class="ghead"><div><h2 id="galTitle" style="margin:0">Karta</h2><p class="keys" id="galSub" style="margin:2px 0 0"></p></div><button type="button" class="primary" id="galAll" hidden></button><button type="button" class="ghost" id="galClose" hidden>← Shot list</button></div>
     <div class="ggrid" id="galGrid"></div>
     <div class="gprev" id="galPrev" hidden>
       <img id="galImg" alt="Vybraná fotka">
@@ -968,7 +970,7 @@ const LEVELS = [
            {id:"tele", name:"Extrém: dlouhé sklo", short:"135–200 mm z dálky, zploštělý obličej"},
            {id:"ideal", name:"Ideální portrét", short:"Celý obličej ostrý, pozadí rozmazané"}],
     spawn:{from:[2.6,1.62,4], to:[2.6,1.62,-1.5], yaw:0, pitch:-0.03}, arrive:"Model už na tebe čeká…" },
-  { key:"show", store:"l4", af:true, wip:true, scene:"show", sceneEV:10, temp:5600, bgDist:20, start:{N:8, T:"1/60", ISO:100, D:5, WB:"auto"},
+  { key:"show", store:"l4", af:true, wip:true, batch:true, scene:"show", sceneEV:10, temp:5600, bgDist:20, start:{N:8, T:"1/60", ISO:100, D:5, WB:"auto"},
     title:"Módní přehlídka", place:"Molo v sále", eyebrow:"Level 4 · Módní přehlídka", h2:"Osm modelek, žádná druhá šance",
     story:"Stojíš v prostoru pro fotografy na konci dlouhého mola. Máš 3 minuty na nastavení foťáku, pak modelky vyjdou jedna za druhou. Každou vyfoť celou, ostrou a v nášlapu.",
     shots: DRESSES.map((d, i) => ({id:"m" + (i+1), name:`Modelka ${i+1}`, short:`${d[1].charAt(0).toUpperCase() + d[1].slice(1)} šaty, celá postava v nášlapu`})),
@@ -3747,7 +3749,7 @@ window.addEventListener("keydown", e => {
   if (e.code === "Space" && $("result").hidden && $("intro").hidden && !e.target.closest?.("button")){ e.preventDefault(); if (e.repeat) return; if (st.view === "eye" || st.view === "set"){ spaceHeld = true; if (st.burst && L.key === "show") startBurst(); else shoot(); } else toast("Nejdřív si dej foťák k oku (3)."); }
 });
 
-let card = [], subm = [], photoSeq = 0; // memory card and handed-in photos
+let card = [], subm = [], sel = [], photoSeq = 0; // sel: chosen photo per item before handing in everything (batch levels) // memory card and handed-in photos
 let best = L.shots.map((sh,i) => +store.get(`hl-${L.store}-${sh.id}`) || 0);
 function starsHTML(n){ return [0,1,2,3,4].map(k => { const f = Math.max(0, Math.min(1, n - k))*100; return `<span class="sp" style="--f:${f}%">★</span>`; }).join(""); }
 function paintStars(el, n){ el.innerHTML = starsHTML(n); el.setAttribute("aria-label", `${String(n).replace(".",",")} z 5`); }
@@ -4072,14 +4074,17 @@ function renderPaper(){
     L.shots.map((sh,i) => { const sb = subm[i]; return `<div class="item" role="listitem">
       <span class="box">${sb ? "✓" : ""}</span>
       <span><span class="t">${i+1}. ${sh.name}</span><br><span class="d">${sh.short}</span></span>
-      <span style="text-align:right">${sb ? `<span class="pst">${starsHTML(sb.stars)}</span> <span class="d">${fmtStars(sb.stars)}</span><img class="thumb" src="${sb.thumb}" alt="Odevzdaná fotka">`
+      <span style="text-align:right">${sb ? (sb.id ? `<span class="pst">${starsHTML(sb.stars)}</span> <span class="d">${fmtStars(sb.stars)}</span><img class="thumb" src="${sb.thumb}" alt="Odevzdaná fotka">` : `<span class="d">nevyfoceno · 0 ★</span>`)
+        : L.batch ? (sel[i] ? `<span class="d">vybráno #${sel[i]}</span>` : `<span class="d">—</span>`)
         : `<button type="button" class="sub-btn" data-i="${i}"${card.length ? "" : " disabled"}>Odevzdat</button>`}</span>
     </div>`; }).join("") +
-    `<div class="foot">Foť, kolik chceš. Hodnocení uvidíš až po odevzdání, každý úkol jen jednou.</div><button type="button" class="go" id="paperGo">K oku a fotit ▸</button>` +
+    (L.batch && !subm.some(Boolean) ? `<div class="foot">Na kartě vyber od každé modelky jednu fotku, pak odevzdej všechno najednou.</div><button type="button" class="go" id="paperAll">Odevzdat vše, jak to je (${sel.filter(Boolean).length}/${L.shots.length})</button>`
+      : `<div class="foot">Foť, kolik chceš. Hodnocení uvidíš až po odevzdání, každý úkol jen jednou.</div>`) + `<button type="button" class="go" id="paperGo">K oku a fotit ▸</button>` +
     `<div class="toc"><b>Poznámky</b> (listuj dál): ` + pages.slice(1).map((pg, i) => `<button type="button" class="lnk" data-p="${i+1}">${pg.t}</button>`).join(" · ") + `</div>`;
   box.querySelectorAll(".sub-btn").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); openGallery({pick:+b.dataset.i}); }));
   $("paperCard").addEventListener("click", e => { e.stopPropagation(); openGallery({browse:true}); });
   if ($("paperReset")) $("paperReset").addEventListener("click", e => { e.stopPropagation(); newAttempt(); });
+  if ($("paperAll")) $("paperAll").addEventListener("click", e => { e.stopPropagation(); submitAll($("paperAll")); });
   box.querySelectorAll(".toc .lnk").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); paperGoTo(+b.dataset.p); }));
   $("paperGo").addEventListener("click", e => { e.stopPropagation(); setView("eye"); });
 }
@@ -4137,9 +4142,14 @@ function renderCard(){
   $("galTitle").textContent = pick ? `Odevzdat: ${L.shots[galMode.pick].name}` : `Karta · ${card.length} ${card.length === 1 ? "fotka" : card.length < 5 && card.length ? "fotky" : "fotek"}`;
   $("galSub").textContent = pick ? `${L.shots[galMode.pick].short}. Klepni na fotku a odevzdej ji. Odevzdání je konečné.` : "Klepni na fotku. U každé ji můžeš odevzdat k úkolu ze shot listu, hodnocení uvidíš až potom.";
   $("galClose").hidden = !pick;
+  const ga = $("galAll"), batchOpen = L.batch && !subm.some(Boolean); ga.hidden = !batchOpen; ga.classList.remove("confirm");
+  if (batchOpen){ ga.textContent = `Odevzdat vše, jak to je (${sel.filter(Boolean).length}/${L.shots.length})`; ga.onclick = e => { e.stopPropagation(); submitAll(ga); }; }
+  if (L.batch && !pick) $("galSub").textContent = "Fotky se samy přiřadí modelce, která je na nich. Od každé vyber jednu, pak Odevzdat vše.";
   const grid = $("galGrid");
   const tickOf = p => subm.map((sb, k) => sb && sb.id === p.id ? k + 1 : 0).filter(Boolean);
-  grid.innerHTML = card.length ? card.slice().reverse().map(p => { const t = tickOf(p); return `<button type="button" class="gthumb${p.vertical ? " v" : ""}" data-id="${p.id}"><img src="${p.thumb}" alt="Fotka ${p.id}"><span>#${p.id}</span>${t.length ? `<em class="tick">✓ úkol ${t.join(", ")}</em>` : ""}</button>`; }).join("")
+  grid.innerHTML = card.length ? card.slice().reverse().map(p => { const t = tickOf(p), m = p.res.findIndex(Boolean);
+      const tag = L.batch ? (m >= 0 ? `M${m + 1}` : "—") : ""; const chosen = L.batch && m >= 0 && sel[m] === p.id;
+      return `<button type="button" class="gthumb${p.vertical ? " v" : ""}${chosen ? " chosen" : ""}" data-id="${p.id}"><img src="${p.thumb}" alt="Fotka ${p.id}"><span>#${p.id}${tag ? " · " + tag : ""}</span>${chosen ? `<em class="tick">✓ vybraná</em>` : t.length ? `<em class="tick">✓ úkol ${t.join(", ")}</em>` : ""}</button>`; }).join("")
     : `<p class="gempty">Karta je prázdná. Jdi fotit (3 = k oku).</p>`;
   grid.querySelectorAll(".gthumb").forEach(b => b.onclick = e => { e.stopPropagation(); galPreview(card.find(p => p.id === +b.dataset.id)); });
   if (galCur && card.includes(galCur)) galPreview(galCur); else { $("galPrev").hidden = true; grid.hidden = false; }
@@ -4155,11 +4165,46 @@ function galPreview(p){
 }
 function renderSubs(){
   const p = galCur, box = $("galSubs"); if (!p) return;
+  if (L.batch){ // the photo knows which model is on it: just choose it (or not)
+    const m = p.res.findIndex(Boolean);
+    if (subm.some(Boolean)){ box.innerHTML = `<span class="done">Přehlídka už je odevzdaná. Nový pokus najdeš v shot listu.</span>`; return; }
+    if (m < 0){ box.innerHTML = `<span class="done">Na téhle fotce není žádná modelka na molu.</span>`; return; }
+    const on = sel[m] === p.id, nm = `${L.shots[m].name} (${DRESSES[m][1]} šaty)`;
+    box.innerHTML = `<button type="button" class="${on ? "confirm" : "pick"}" id="selBtn">${on ? `☑ Vybraná pro ${nm}` : `☐ Vybrat pro ${nm}`}</button>` + (sel[m] && !on ? `<span class="done">Teď je vybraná #${sel[m]}, tahle ji nahradí.</span>` : "");
+    $("selBtn").onclick = e => { e.stopPropagation(); sel[m] = on ? null : p.id; renderSubs(); renderCardHead(); };
+    return;
+  }
   const order = L.shots.map((_, k) => k); if (galMode.pick !== undefined) order.sort((a, b) => (b === galMode.pick) - (a === galMode.pick));
   box.innerHTML = order.map(k => { const sb = subm[k], sh = L.shots[k];
     if (sb) return `<span class="done">${sh.name}: <b>odevzdáno${sb.id === p.id ? " (tahle)" : ""}</b> · ${fmtStars(sb.stars)} ★</span>`;
     return `<button type="button" data-k="${k}" class="${galConfirm === k ? "confirm" : galMode.pick === k ? "pick" : ""}">${galConfirm === k ? `Opravdu odevzdat jako „${sh.name}“?` : `☐ Odevzdat jako „${sh.name}“`}</button>`; }).join("");
   box.querySelectorAll("button[data-k]").forEach(b => b.onclick = e => { e.stopPropagation(); const k = +b.dataset.k; if (galConfirm === k) submitPhoto(k, p); else { galConfirm = k; renderSubs(); } });
+}
+function renderCardHead(){ const ga = $("galAll"); if (ga && !ga.hidden) ga.textContent = `Odevzdat vše, jak to je (${sel.filter(Boolean).length}/${L.shots.length})`; }
+/* hand in the whole shot list at once: chosen photos are judged, missing ones get 0 */
+function submitAll(btn){
+  if (!btn.classList.contains("confirm")){ btn.classList.add("confirm"); btn.textContent = `Opravdu odevzdat? (${sel.filter(Boolean).length}/${L.shots.length} vybráno)`; return; }
+  L.shots.forEach((sh, k) => {
+    const p = sel[k] && card.find(c => c.id === sel[k]);
+    if (!p){ subm[k] = {id:null, stars:0, url:null, thumb:null}; return; }
+    const res = resFor(p, k); subm[k] = {id:p.id, stars:res.stars, url:p.url, thumb:p.thumb, res};
+    if (res.stars > best[k]){ best[k] = res.stars; store.set(`hl-${L.store}-${sh.id}`, res.stars); }
+    bestImg[k] = p.thumb;
+  });
+  renderShots(); updCardCount(); if (st.view === "card") renderCard(); if (st.view === "list") renderPaper();
+  showSummary();
+}
+function showSummary(){
+  const r = $("result"); r.classList.remove("withphoto");
+  const avg = subm.reduce((a, s) => a + (s ? s.stars : 0), 0)/L.shots.length;
+  $("resTitle").textContent = `${L.title}: průměr ${fmtStars(avg)} ★`; paintStars($("resStars"), avg);
+  $("resExif").textContent = `Odevzdáno ${subm.filter(s => s && s.id).length} z ${L.shots.length} fotek. Klepni na řádek pro detail.`;
+  $("resChecks").innerHTML = L.shots.map((sh, k) => { const sb = subm[k]; const ok = sb && sb.id && sb.res && sb.res.passed;
+    return `<li class="sumrow" data-k="${k}" style="cursor:${sb && sb.id ? "pointer" : "default"}"><span class="ic ${!sb || !sb.id ? "no" : ok ? "ok" : "warn"}">${!sb || !sb.id ? "✕" : ok ? "✓" : "!"}</span><span class="k">${sh.name} <span style="letter-spacing:0">${fmtStars(sb ? sb.stars : 0)}★</span></span><span class="t">${!sb || !sb.id ? "Nevyfoceno." : (sb.res.checks.find(c => c.s !== "ok") || {t:"Bez chyby."}).t}</span></li>`; }).join("");
+  $("resChecks").querySelectorAll(".sumrow").forEach(li => li.onclick = e => { e.stopPropagation(); const sb = subm[+li.dataset.k]; if (sb && sb.id){ const p = card.find(c => c.id === sb.id); showVerdict(p, sb.res, +li.dataset.k); } });
+  $("resSwitch").hidden = true; $("nextNote").textContent = "";
+  $("againBtn").textContent = "Zpět na kartu"; $("setBtn").textContent = "K oku a fotit";
+  r.hidden = false; r.querySelector(".card").scrollTop = 0;
 }
 function galStep(d){ if (!galCur) return; const i = card.indexOf(galCur) + d; if (i >= 0 && i < card.length) galPreview(card[i]); }
 function closeGallery(){ galMode = {browse:true}; galCur = null; }
@@ -4186,7 +4231,7 @@ function showVerdict(p, res, k){
   $("againBtn").textContent = "Zpět na kartu"; $("setBtn").textContent = "K oku a fotit";
   r.hidden = false; $("againBtn").focus({preventScroll:true}); r.querySelector(".card").scrollTop = 0;
 }
-function newAttempt(){ subm = []; renderShots(); updCardCount(); toast("Nový pokus: odevzdání smazané, fotky na kartě zůstaly."); }
+function newAttempt(){ subm = []; sel = []; renderShots(); updCardCount(); toast("Nový pokus: odevzdání smazané, fotky na kartě zůstaly."); }
 function showResult(url, res, img){
   const i = st.shot;
   camS.reviewImg = img; camS.review = true; vf.classList.add("review");
@@ -4247,7 +4292,7 @@ function setLevel(i){
   L = LEVELS[i]; st.shot = 0; paperPage = 0; st.tripod = false; vf.classList.remove("ontripod", "tpfar"); tripod.up = false; if (tripod.g) tripod.g.visible = false; if (tripod.cam) tripod.cam.visible = false;
   if (L.scene === "city") buildCity();
   if (L.model) buildModel();
-  card = []; subm = []; updCardCount(); if (typeof closeGallery === "function") closeGallery(); camS.play = null;
+  card = []; subm = []; sel = []; updCardCount(); if (typeof closeGallery === "function") closeGallery(); camS.play = null;
   if (L.scene === "show") buildShow();
   if (L.scene === "still") buildStudio();
   vf.classList.toggle("lv-still", L.key === "still"); if (studio.panel) setStudioPanel(false);
