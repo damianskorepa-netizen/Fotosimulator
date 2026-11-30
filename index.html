@@ -121,6 +121,9 @@ button{font:inherit;color:inherit}
 .campresets{display:none;position:absolute;left:10px;top:10px;z-index:5;gap:4px;background:rgba(17,19,21,.8);border:1px solid var(--line);border-radius:10px;padding:4px;flex-wrap:wrap;max-width:calc(100% - 20px)}
 .vf[data-view="set"]:not(.review) .campresets{display:flex}
 .campresets button{border:0;background:none;color:var(--muted);font-weight:600;border-radius:7px;padding:8px 11px;cursor:pointer;font-size:14px;min-width:40px}
+.campresets .ctools{display:flex;gap:6px;width:100%;margin-top:2px}
+.campresets .ctools button{flex:1;border:1.5px solid var(--amber);color:var(--amber);font-weight:700;background:rgba(242,169,59,.08);white-space:nowrap}
+.campresets .ctools #labelsBtn[aria-pressed="true"]{background:var(--amber);color:#1a1307;box-shadow:none}
 .campresets button[aria-pressed="true"]{background:var(--plate-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--amber)}
 .vf[data-view="set"] .vf-hint{display:none}
 @media (max-width:820px){
@@ -302,6 +305,15 @@ button{font:inherit;color:inherit}
 .vf #result.withphoto .photo-wrap{position:relative;width:auto;height:auto;opacity:1;pointer-events:auto;grid-column:1;grid-row:1 / span 8}
 .vf #result.withphoto .photo-wrap img{width:100%;max-height:calc(100vh - 60px);object-fit:contain;display:block}
 .vf #result.withphoto .photo-wrap .histo{position:absolute;right:8px;top:8px;width:min(34%,180px);height:auto;aspect-ratio:256/100}
+#welcome{z-index:200;background:radial-gradient(ellipse at 30% 20%, #2a2112 0%, #0b0c0e 60%)}
+.welcome .card{width:min(620px,100%);max-height:calc(100vh - 24px);overflow:auto;display:flex;flex-direction:column;gap:12px;background:transparent;border:0;box-shadow:none}
+.welcome .eyebrow{color:var(--amber);letter-spacing:.14em;font-weight:700;font-size:12px;text-transform:uppercase}
+.welcome h1{margin:0;font-size:clamp(26px,5vw,40px);line-height:1.05}
+.welcome .lead{margin:0;font-size:17px;color:var(--ink);line-height:1.45}
+.welcome .wlist{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--muted);font-size:15px}
+.welcome .wlist b{color:var(--ink)}
+.welcome .primary{align-self:flex-start}
+@media (max-height:520px){ .welcome h1{font-size:26px} .welcome .lead{font-size:15px} .welcome .wlist{font-size:13.5px;gap:3px} .welcome .card{gap:8px} }
 .card.keys{max-height:calc(100vh - 24px);overflow:auto}
 .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px 22px}
 .kgrid h3{margin:0 0 6px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--amber)}
@@ -657,7 +669,10 @@ button{font:inherit;color:inherit}
       <button type="button" data-p="top">Shora</button>
       <button type="button" data-z="-1" aria-label="Oddálit">−</button>
       <button type="button" data-z="1" aria-label="Přiblížit">+</button>
-      <button type="button" id="labelsBtn" aria-pressed="true">Popisky</button>
+      <div class="ctools">
+        <button type="button" id="labelsBtn" aria-pressed="true">🏷 Popisky</button>
+        <button type="button" id="helpBtn">? Nápověda</button>
+      </div>
     </div>
     <div class="views" role="group" aria-label="Pohled">
       <button type="button" data-v="walk">1 · Procházet</button>
@@ -731,6 +746,21 @@ button{font:inherit;color:inherit}
   </section>
 </div>
 
+<div class="modal welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="wH">
+  <div class="card">
+    <div class="eyebrow">Vítej</div>
+    <h1 id="wH">DSLR simulátor</h1>
+    <p class="lead">Nauč se fotit <b>digitální zrcadlovkou</b> a staň se profesionálním fotografem.</p>
+    <ul class="wlist">
+      <li><b>Clona, čas, ISO</b> — tři věci, které dělají každou fotku.</li>
+      <li><b>Skutečná optika</b> — hloubka ostrosti, šum, rozmazání pohybem, vyvážení bílé.</li>
+      <li><b>Opravdový foťák</b> — voliče, prsteny, tlačítka a hledáček jako na zrcadlovce.</li>
+      <li><b>Úkoly</b> — každá lekce má shot list. Foť, kolik chceš, odevzdej nejlepší.</li>
+    </ul>
+    <p class="keys">Návody máš vždycky po ruce v shot listu (5) nebo pod tlačítkem <b>? Nápověda</b>.</p>
+    <button type="button" class="primary big" id="welcomeGo">Začít ▸</button>
+  </div>
+</div>
 <div class="modal menu" id="levels">
   <div class="card lv-card">
     <div class="eyebrow">DSLR simulátor</div>
@@ -2846,10 +2876,12 @@ function camPreset(k){
 }
 (() => {
   const btn = $("labelsBtn");
-  const apply = on => { vf.classList.toggle("nolabels", !on); btn.setAttribute("aria-pressed", on); btn.textContent = on ? "Popisky ✓" : "Popisky"; };
+  const apply = on => { vf.classList.toggle("nolabels", !on); btn.setAttribute("aria-pressed", on); btn.textContent = on ? "🏷 Popisky ✓" : "🏷 Popisky"; };
   apply(store.get("hl-labels") !== "0");
   btn.addEventListener("click", e => { e.stopPropagation(); const on = vf.classList.contains("nolabels"); store.set("hl-labels", on ? "1" : "0"); apply(on); });
 })();
+$("helpBtn").addEventListener("click", e => { e.stopPropagation(); openGuide("Ovládání foťáku"); });
+function openGuide(title){ setView("list"); const i = paperPages().findIndex(pg => pg.t === title); paperGoTo(Math.max(0, i)); }
 document.querySelectorAll("#camPresets button").forEach(b => b.addEventListener("click", e => {
   e.stopPropagation();
   if (b.dataset.p) camPreset(b.dataset.p);
@@ -3764,6 +3796,44 @@ NOTES_LEVEL.show = [{t:"Úkoly · Módní přehlídka", h:`
       <li>Foť jen cestou k tobě. Zezadu nebo stojící na konci mola se nepočítá.</li>
     </ul>`}];
 const NOTES_GENERAL = [
+  {t:"Ovládání foťáku", h:`
+    <p class="d">Pohled <b>2 · Nastavit</b> = foťák v rukou. Nevíš, co je co? Zapni <b>🏷 Popisky</b>. Oranžově svítí to, co je důležité pro tenhle úkol.</p>
+    <p><b>Jak se na foťák sahá</b></p>
+    <ul>
+      <li><b>Volič nebo prsten</b>: chyť ho prstem (nebo jeho oranžový popisek) a táhni do strany. Na PC: najeď myší a toč kolečkem.</li>
+      <li><b>Tlačítko</b>: klepni. Rozsvítí se oranžově = je zapnuté.</li>
+      <li><b>Prohlédnout foťák</b>: táhni mimo ovladače. Přiblížení: dva prsty, − / +, nebo Celý · Pravá ruka · Objektiv · Shora.</li>
+    </ul>
+    <p><b>Pravá ruka (nahoře vpravo)</b></p>
+    <ul>
+      <li><b>Přední volič</b> (pod spouští, vpředu) → <span class="hl">clona</span>. Funguje v M a A.</li>
+      <li><b>Zadní volič</b> (pod palcem, vzadu) → <span class="hl">čas</span>. Funguje v M a S, v P posouvá kombinaci.</li>
+      <li><b>ISO</b> (tlačítko nahoře): klepni, rozsvítí se, a <b>zadním voličem</b> měníš ISO. Klepni znovu nebo počkej 8 s = hotovo.</li>
+      <li><b>WB</b>: stejně jako ISO, zadním voličem vybíráš vyvážení bílé (AUTO, Denní světlo, Zataženo…).</li>
+      <li><b>±</b> korekce expozice: v P, S, A zadním voličem po 1/3 EV. V M nedělá nic.</li>
+      <li><b>Spoušť</b>: klepnutí ve 2. pohledu vyfotí.</li>
+    </ul>
+    <p><b>Levá strana a objektiv</b></p>
+    <ul>
+      <li><b>Kolečko režimů</b> (nahoře vlevo): klepnutím M → A → S → P.</li>
+      <li><b>Prsten ostření</b> (vpředu na objektivu): ruční ostření, vzdálenost ukazuje stupnice a displej.</li>
+      <li><b>Prsten zoomu</b> (širší, blíž k tělu): ohnisko. Pevná skla ho nemají, tam zoomuješ nohama.</li>
+      <li><b>AF / MF</b> (přepínač na levé straně objektivu): AF = foťák ostří sám na vybraný bod, MF = ostříš prstenem.</li>
+    </ul>
+    <p><b>Displeje</b></p>
+    <ul>
+      <li><b>Panel vpravo nahoře</b>: čas, clona, ISO, WB, ohnisko, ostření a <b>ručička expozimetru</b> (0 = správně).</li>
+      <li><b>Zadní displej foťáku</b>: totéž přímo na foťáku.</li>
+    </ul>
+    <p><b>Pohled 3 · u oka</b></p>
+    <ul>
+      <li>Vlevo pruhy <b>ostření</b> a <b>zoom</b>, vpravo <b>clona</b> a <b>čas</b>: táhni po nich nahoru a dolů.</li>
+      <li><b>Spoušť</b>: dotek = zaostří, táhni dolů = vyfotí.</li>
+      <li><b>Lupa 3×</b> na přesné ostření, <b>Test clony</b> ukáže skutečnou hloubku ostrosti.</li>
+      <li>S AF: křížem vybereš <b>ostřicí bod</b> (7 × 5 bodů).</li>
+      <li>⟲ ⟳ náklon · ▯ na výšku · ▦ mřížka · ⊖ horizont. Levý joystick chůze, pravé kolečko výška.</li>
+    </ul>
+    <p class="d">Fotky se ukládají na kartu. Hodnocení uvidíš až po odevzdání v shot listu.</p>`},
   {t:"Expoziční trojúhelník", h:`${TRI_SVG}
     <p>Světlo do snímku pouštějí tři věci. Každá navíc něco <b>stojí</b>:</p>
     <ul>
@@ -3863,7 +3933,7 @@ const NOTES_GENERAL = [
       <li><b>Na výšku</b> (▯): na postavy a portréty.</li>
     </ul>
     <p class="d">Hodnocení hledá, co jsi chtěl vyfotit — to, co je ostré a výrazné.</p>`},
-  {t:"Ovládání", h:`
+  {t:"Pohledy a klávesy", h:`
     <p><b>Pohledy</b> (lišta nebo čísla):</p>
     <ul>
       <li><b>1 Procházet</b> — chůze, foťák na pásku.</li>
@@ -4120,6 +4190,8 @@ if (fsOK){
 }
 $("startBtn").onclick = () => { if (matchMedia("(pointer:coarse)").matches) goFullscreen(); $("intro").hidden = true; if (!started){ started = true; arriveT = performance.now(); } };
 renderLevels(); fillIntro();
+$("welcomeGo").addEventListener("click", () => { $("welcome").hidden = true; });
+window.addEventListener("keydown", e => { if (!$("welcome").hidden && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); $("welcome").hidden = true; } }, true);
 $("goBtn").addEventListener("click", () => {
   $("gameOver").hidden = true; crashed = false;
   setLevel(LEVELS.indexOf(L)); started = true; arriveT = performance.now();
