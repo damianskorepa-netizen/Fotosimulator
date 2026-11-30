@@ -2101,7 +2101,7 @@ function clampWalk(){
   pushOut(0.1, -1.3, 0.35);
 }
 /* ---- tripod (street level): set it up in front of you, put the camera on it, no more shake ---- */
-const tpLevel = () => L.key === "exp" || L.key === "still";
+const tpLevel = () => true; // the tripod is in the bag in every level
 const tripod = {up:false, x:0, z:0, h:1.35, yaw:0, pitch:0, roll:0, g:null, cam:null, nag:0};
 const CAM_VIEWS = new Set(["set","eye","bag"]); // views where you hold / stand at the camera
 const atTripod = () => st.tripod && CAM_VIEWS.has(st.view);
