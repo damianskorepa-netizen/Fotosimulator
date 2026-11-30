@@ -949,7 +949,7 @@ const st = {
   ti: SHUTTERS.findIndex(s => s.l === L.start.T),
   ii: ISOS.indexOf(L.start.ISO),
   fi: 0, focus: L.start.D,
-  yaw: 0.06, pitch: -0.2, ready:false, shot:0, roll:0, tripod:false, height:1.62, cap:true, af:false, afc:2, afr:1, vertical:false, mode:"M", evc:0, pshift:0, wbi:WB_PRESETS.findIndex(w => w.id === LEVELS[0].start.WB)
+  yaw: 0.06, pitch: -0.2, ready:false, shot:0, roll:0, tripod:false, height:1.62, cap:true, af:false, afc:3, afr:2, vertical:false, mode:"M", evc:0, pshift:0, wbi:WB_PRESETS.findIndex(w => w.id === LEVELS[0].start.WB)
 };
 const N = () => APERTURES[st.ni];
 const T = () => SHUTTERS[st.ti].t;
@@ -2605,7 +2605,7 @@ function setMode(m){
 }
 function cycleMode(){ const order = MODE_ORDER.filter(m => !L.modes || L.modes.includes(m)), i = order.indexOf(st.mode); setMode(order[(i + 1) % order.length]); click(0); toast(`Režim ${st.mode}: ${MODE_NAMES[st.mode]}.` + (st.mode === "A" ? " Ty volíš clonu, foťák čas." : st.mode === "S" ? " Ty volíš čas, foťák clonu." : st.mode === "P" ? " Foťák volí clonu i čas, zadním voličem je posuneš." : " Všechno nastavuješ sám.")); }
 /* AF points: 5 × 3 like a DSLR viewfinder; you pick one, the half-press focuses on it */
-const AF_X = [-0.5, -0.25, 0, 0.25, 0.5], AF_Y = [0.38, 0, -0.38];
+const AF_X = [-0.78, -0.52, -0.26, 0, 0.26, 0.52, 0.78], AF_Y = [0.7, 0.35, 0, -0.35, -0.7]; // 7×5 points, out towards the edges
 const afPointNdc = () => ({x: AF_X[st.afc], y: AF_Y[st.afr]});
 /* desktop (mouse) vs phone: on a computer the vertical frame is shown upright and smaller, nothing else turns */
 const PC = matchMedia("(hover: hover) and (pointer: fine)").matches && !matchMedia("(max-height:520px) and (orientation:landscape)").matches;
@@ -2617,7 +2617,7 @@ function wheelSteps(e, key){ // one notch of a mouse wheel = one click; a trackp
 }
 function layoutAfGrid(){
   const g = $("afgrid"); if (!g) return;
-  if (!g.children.length) for (let r=0;r<3;r++) for (let c=0;c<5;c++){ const i = document.createElement("i"); i.dataset.c = c; i.dataset.r = r; g.appendChild(i); }
+  if (g.children.length !== AF_X.length*AF_Y.length){ g.innerHTML = ""; for (let r=0;r<AF_Y.length;r++) for (let c=0;c<AF_X.length;c++){ const i = document.createElement("i"); i.dataset.c = c; i.dataset.r = r; g.appendChild(i); } }
   const vr = vf.getBoundingClientRect(), pcv = PC && st.vertical && st.view === "eye";
   // layout box (ignores the CSS turn), so the AF points and guides can be turned with the picture
   const cr = pcv ? {left: vr.left + canvas.offsetLeft, top: vr.top + canvas.offsetTop, width: canvas.offsetWidth, height: canvas.offsetHeight} : canvas.getBoundingClientRect();
@@ -2635,12 +2635,14 @@ function layoutAfGrid(){
     i.classList.toggle("sel", c === st.afc && r === st.afr);
   });
 }
+canvas.addEventListener("transitionend", () => layoutAfGrid()); // the picture box animates between views; re-place AF points and guides when it lands
 function moveAf(d){
-  if (d === "c"){ st.afc = 2; st.afr = 1; }
+  const cx = (AF_X.length - 1)/2, cy = (AF_Y.length - 1)/2;
+  if (d === "c"){ st.afc = cx; st.afr = cy; }
   if (d === "l") st.afc = Math.max(0, st.afc - 1);
-  if (d === "r") st.afc = Math.min(4, st.afc + 1);
+  if (d === "r") st.afc = Math.min(AF_X.length - 1, st.afc + 1);
   if (d === "u") st.afr = Math.max(0, st.afr - 1);
-  if (d === "d") st.afr = Math.min(2, st.afr + 1);
+  if (d === "d") st.afr = Math.min(AF_Y.length - 1, st.afr + 1);
   layoutAfGrid();
 }
 document.querySelectorAll("#afpad button").forEach(b => { b.addEventListener("pointerdown", e => e.stopPropagation()); b.addEventListener("click", e => { e.stopPropagation(); moveAf(b.dataset.d); }); });
