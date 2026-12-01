@@ -167,6 +167,7 @@ button{font:inherit;color:inherit}
   /* AF point pad sits just above the height wheel, by the shutter, clear of the tilt/grid pad */
   .vf .afpad{top:auto;right:calc(12% - 6px);bottom:calc(max(6%,env(safe-area-inset-bottom,0px)) + 124px);width:84px;height:84px}
   .vf .afpad::after{display:none}
+  .vf.vert[data-view="eye"] .afpad{transform:rotate(90deg)} /* phone held upright: the arrows turn with it */
   .vf .afpad button{width:28px;height:28px}
   .vf .afpad [data-d="u"]{left:28px;top:0} .vf .afpad [data-d="d"]{left:28px;top:56px} .vf .afpad [data-d="l"]{left:0;top:28px} .vf .afpad [data-d="r"]{left:56px;top:28px} .vf .afpad [data-d="c"]{left:28px;top:28px}
   .vf .hjoy{height:96px;width:56px}
@@ -2771,6 +2772,8 @@ function layoutAfGrid(){
 }
 canvas.addEventListener("transitionend", () => layoutAfGrid()); // the picture box animates between views; re-place AF points and guides when it lands
 function moveAf(d){
+  // camera turned vertical: the picture is turned too, so "up" on the pad means up in the picture
+  if (st.vertical && st.view === "eye") d = {u:"r", r:"d", d:"l", l:"u"}[d] || d;
   const cx = (AF_X.length - 1)/2, cy = (AF_Y.length - 1)/2;
   if (d === "c"){ st.afc = cx; st.afr = cy; }
   if (d === "l") st.afc = Math.max(0, st.afc - 1);
@@ -3696,7 +3699,7 @@ function updateHorizon(r){ // r = how much the camera is rolled; the line shows 
 }
 function setVertical(on){
   st.vertical = on; const b = $("vertBtn"); b.setAttribute("aria-pressed", on); b.textContent = on ? "▭" : "▯"; b.classList.toggle("on", on);
-  vf.classList.toggle("pcvert", PC && on);
+  vf.classList.toggle("pcvert", PC && on); vf.classList.toggle("vert", !PC && on);
   setTimeout(layoutAfGrid, 30); setTimeout(layoutAfGrid, 420);
   toast(on ? (PC ? "Foťák na výšku." : "Foťák na výšku. Otoč si telefon, ať vidíš rovně.") : "Foťák zpátky na šířku.");
   requestCam(); refresh();
