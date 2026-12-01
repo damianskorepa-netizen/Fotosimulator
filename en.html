@@ -2381,7 +2381,7 @@ function refresh(){
 
 /* ===================== 3D camera body (Z7 II–style control layout, unbranded) ===================== */
 let toastT = 0;
-function toast(t){ const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2600); }
+function toast(t){ const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, Math.max(2600, t.length * 55)); }
 const camS = {play:null, isoHeld:false, front:0, rear:0, yaw:0.62, pitch:0.62, wiggle:0, zoom:1, pan:new THREE.Vector3()};
 const camCanvas = $("camCanvas"), cam3d = $("cam3d");
 const cr = new THREE.WebGLRenderer({canvas:camCanvas, antialias:true, alpha:true});
@@ -2598,7 +2598,7 @@ function updateAfKnob(){ if (afKnob) afKnob.position.z = afKnobZ + (st.af ? -0.5
 const LABELS = [
   ["front","front dial · aperture", [2.2, 0.6, -1.2]], ["rear","rear dial · shutter", [0.4, 0.9, 0.6]],
   ["focus","focus ring", [-4.2, 1.2, 0]], ["zoom","zoom", [-4.2, 1.2, 0]], ["iso","ISO", [0, 0.9, 0]], ["wb","WB", [0, 0.9, 0]],
-  ["shutter","shutter button", [1.2, 1.4, 0.6]], ["mode","mode P S A M", [0, 1.1, 0]], ["afmf","AF / MF", [-1.6, -0.2, 0]]
+  ["shutter","shutter button", [1.2, 1.4, 0.6]], ["mode","mode P S A M", [0, 1.1, 0]], ["afmf","AF / MF", [-1.6, -0.2, 0]], ["cap","lens cap", [0, -2.4, -0.4]]
 ];
 /* what matters for this lesson: highlighted in view 2, the rest fades back */
 const LEVEL_FOCUS = {
@@ -2638,10 +2638,10 @@ const labelEls = LABELS.map(([k, t]) => {
       if (k === "zoom"){ zoomBy(-e.deltaY/500); return; }
       const n = wheelSteps(e, "lb" + k); if (n){ STEP[k](-n); refresh(); }
     }, {passive:false});
-  } else if (k === "afmf"){
+  } else if (k === "afmf" || k === "cap"){
     d.classList.add("tap");
     d.addEventListener("pointerdown", e => e.stopPropagation());
-    d.addEventListener("click", e => { e.stopPropagation(); toggleAF(); });
+    d.addEventListener("click", e => { e.stopPropagation(); if (k === "afmf") toggleAF(); else { setCap(!st.cap); click(0); } });
   } else d.textContent = t;
   return d;
 });
@@ -2732,6 +2732,7 @@ function renderCam(){
     tmpV.project(cc);
     el.hidden = tmpV.z > 1;
     if (k === "afmf"){ const t = `⇄ ${st.af ? "AF" : "MF"} · focus switch`; if (el.textContent !== t) el.textContent = t; }
+    if (k === "cap"){ const t = st.cap ? "lens cap on · take off" : "lens cap off · put on"; if (el.textContent !== t) el.textContent = t; }
     el.style.left = ((tmpV.x+1)/2*w) + "px"; el.style.top = ((1-tmpV.y)/2*h) + "px";
   });
 }
@@ -3072,7 +3073,7 @@ function kbCamera(k, e){
   if (k === "j" && L.key === "show"){ setBurst(!st.burst); return true; }
   if (k === "," || k === "."){
     const i = LENSES.indexOf(st.lens), l = LENSES[(i + (k === "." ? 1 : LENSES.length - 1)) % LENSES.length];
-    mountLens(l); if (st.view === "bag") renderBag(); toast(`Nasazeno: ${l.name}`); return true;
+    mountLens(l); if (st.view === "bag") renderBag(); if (st.lens === l) toast(`Mounted: ${l.name}`); return true;
   }
   return false;
 }
@@ -4186,6 +4187,10 @@ function renderBag(){
 }
 function mountLens(l, quiet){
   if (l === st.lens) return;
+  if (!quiet && !st.cap){ // a lens goes back in the bag only with its cap on
+    toast("Before you put the lens back in the bag, put its cap on. Go back to settings (2) and tap the lens cap label.");
+    return;
+  }
   capByLens[st.lens.id] = st.cap;
   const prev = FL(); st.lens = l; store.set("hl-lens", l.id);
   st.fi = l.focals.reduce((b,f,i) => Math.abs(f-prev) < Math.abs(l.focals[b]-prev) ? i : b, 0); st.fiView = st.fi;
