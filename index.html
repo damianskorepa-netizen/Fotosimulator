@@ -2331,6 +2331,15 @@ function streetRisk(dt, time){
 }
 function riskEvent(time){
   const ev = risk.ev, t = (time - ev.t0)/1000;
+  if (ev.kind === "car"){ // the tripod (and the camera) fly off in front of the car
+    const x = tripod.x + ev.v*0.9*t, k = Math.min(1, t/0.9);
+    if (tripod.g){ tripod.g.position.x = x; tripod.g.position.y = Math.sin(k*Math.PI)*0.8; tripod.g.rotation.z = -Math.sign(ev.v)*k*2.6; }
+    if (tripod.cam){ tripod.cam.visible = ev.cam; tripod.cam.position.set(x + ev.v*0.15*t, 0.1 + Math.sin(k*Math.PI)*1.4, tripod.z); tripod.cam.rotation.x += 0.3; }
+    if (t > 1.3 && !crashed){ st.tripod = false; vf.classList.remove("ontripod", "tpfar");
+      crash("Auto srazilo stativ!", ev.cam ? "Stativ i s foťákem jsi nechal stát na silnici a auto ho srazilo. Stativ stav jen na chodník, mimo cestu aut i lidí." : "Auto srazilo prázdný stativ. Stativ sice není foťák, ale i tak je to škoda. Stativ stav jen na chodník, mimo cestu aut i lidí.");
+      risk.ev = null; }
+    return;
+  }
   if (ev.kind === "trip"){
     const k = Math.min(1, t/0.6), e = k*k;               // the tripod tips over and the camera hits the pavement
     if (tripod.g){ tripod.g.rotation.z = ev.dir*e*1.45; }
@@ -2391,6 +2400,9 @@ function loop(time){
   else { capEyeT = 0; $("capWarn").hidden = true; }
   if (L.scene === "city" && st.ready && !crashed){
     for (const c of cars){ if (Math.abs(camPos.x - c.g.position.x) < 2.4 && Math.abs(camPos.z - c.z) < 1.15){ crash(); break; } }
+    if (tripod.up && !risk.ev && !crashed) for (const c of cars){ // a tripod on the road gets hit, with the camera on it or not
+      if (Math.abs(tripod.x - c.g.position.x) < 2.3 && Math.abs(tripod.z - c.z) < 1.1){ risk.ev = {kind:"car", t0:time, v:c.v, cam:st.tripod}; toast("Bum! Auto srazilo stativ!"); break; }
+    }
   }
   if (tpLevel()){ placeTripodMesh(); updTripodUI(); }
   streetRisk(dt, time);
