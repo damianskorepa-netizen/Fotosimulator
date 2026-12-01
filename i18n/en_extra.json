@@ -114,5 +114,8 @@
 " je ": " is ",
 " o ": " by ",
 ">Odevzdat</button>": ">Hand in</button>",
-"Odevzdat: ": "Hand in: "
+"Odevzdat: ": "Hand in: ",
+"⊙ Vyrovnat": "⊙ Level",
+"Vynulovat gyroskop: současná poloha telefonu bude rovně": "Reset the gyro: the phone's current position becomes level",
+"Gyro vynulované: takhle držený telefon je teď rovně.": "Gyro reset: the phone held like this is now level."
 }

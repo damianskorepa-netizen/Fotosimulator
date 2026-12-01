@@ -161,7 +161,8 @@ button{font:inherit;color:inherit}
   .eshutter{right:max(1%,env(safe-area-inset-right,0px));bottom:max(6%,env(safe-area-inset-bottom,0px));width:min(10%,84px)}
   .vf .eloupe{left:12%;right:auto;bottom:auto;top:max(4%,env(safe-area-inset-top,0px))}
   .vf .egyro{left:12%;top:calc(max(4%,env(safe-area-inset-top,0px)) + 44px)}
-  .vf .edrive{left:12%;bottom:auto;top:calc(max(4%,env(safe-area-inset-top,0px)) + 88px);flex-direction:column}
+  .vf .ezero{top:calc(max(4%,env(safe-area-inset-top,0px)) + 84px)}
+  .vf .edrive{left:12%;bottom:auto;top:calc(max(4%,env(safe-area-inset-top,0px)) + 128px);flex-direction:column}
   .vf .elean{bottom:auto;top:max(4%,env(safe-area-inset-top,0px));left:auto;right:calc(max(.5%,env(safe-area-inset-right,0px)) + max(10%,44px) + 8px);transform:none;display:grid;grid-template-columns:repeat(2,auto)}
   .vf .hpad{right:12%;bottom:max(6%,env(safe-area-inset-bottom,0px))}
   /* AF point pad sits just above the height wheel, by the shutter, clear of the tilt/grid pad */
@@ -347,6 +348,8 @@ button{font:inherit;color:inherit}
   border:1px solid #454a51;background:#24272b;color:var(--ink);font-weight:700;font-size:12px;line-height:1.15}
 .egyro{display:none;position:absolute;z-index:4;left:26%;top:12px;border:1px solid #454a51;background:rgba(17,19,21,.8);color:var(--ink);font-weight:700;font-size:13px;border-radius:8px;padding:7px 12px;cursor:pointer;min-width:78px}
 .vf[data-view="eye"] .egyro:not([hidden]),.vf[data-view="walk"] .egyro:not([hidden]){display:block}
+.ezero{top:52px}
+.vf:not(.gyroon) .ezero{display:none!important}
 .egyro.on{border-color:var(--amber);color:#1a1307;background:var(--amber)}
 .edrive{display:none;position:absolute;z-index:4;left:26%;bottom:21%;gap:6px}
 .vf.lv-show[data-view="eye"] .edrive{display:flex}
@@ -733,6 +736,7 @@ button{font:inherit;color:inherit}
       <button type="button" class="edof" id="eyeDof" aria-label="Test clony – drž">Test<br>clony</button>
       <button type="button" class="eloupe" id="eyeLoupe" aria-pressed="false">Lupa 3×</button>
       <button type="button" class="egyro" id="gyroBtn" aria-pressed="false" hidden>◎ Gyro</button>
+      <button type="button" class="egyro ezero" id="gyroZeroBtn" hidden aria-label="Vynulovat gyroskop: současná poloha telefonu bude rovně">⊙ Vyrovnat</button>
       <div class="edrive" id="eDrive"><button type="button" id="afcBtn" aria-pressed="false">AF-S</button><button type="button" id="driveBtn" aria-pressed="false">1 snímek</button></div>
       <div class="elean" id="elean">
         <button type="button" data-r="1" aria-label="Naklonit doleva">⟲</button>
@@ -1603,14 +1607,27 @@ async function setGyro(on, quiet){
     if (r !== "granted" && iOS){ if (!quiet) toast("Bez povolení pohybu gyroskop nepojede. Povol ho v nastavení Safari."); on = false; }
   }
   gyroOn = on; gyroPrev = null; gyroSeen = false;
+  vf.classList.toggle("gyroon", on);
   const b = $("gyroBtn"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = on ? "◎ Gyro ✓" : "◎ Gyro";
   if (!quiet) toast(on ? "Gyroskop zapnutý: miř otáčením telefonu. Tažení prstem funguje dál." : "Gyroskop vypnutý.");
   if (on && !quiet) setTimeout(() => { if (gyroOn && !gyroSeen) toast("Telefon neposílá data z gyroskopu. V náhledu tady to může být blokované, zkus verzi na GitHubu."); }, 2000);
 }
-function phoneAim(a, b, g){ // direction the back of the phone looks, in the world: heading (rad, clockwise from north) and elevation
+function gyroZero(){ // "this is level": camera straight ahead, horizon flat, direction kept
+  st.pitch = 0; setRoll(0); gyroPrev = null; toast("Gyro vynulované: takhle držený telefon je teď rovně.");
+}
+function phoneAim(a, b, g){ // where the back of the phone looks (heading, elevation) and how it is rolled around that line
   const d = Math.PI/180, ca = Math.cos(a*d), sa = Math.sin(a*d), cb = Math.cos(b*d), sb = Math.sin(b*d), cg = Math.cos(g*d), sg = Math.sin(g*d);
-  const vx = -sg*ca - cg*sb*sa, vy = -sg*sa + cg*sb*ca, vz = -cg*cb;
-  return {h: Math.atan2(vx, vy), p: Math.asin(Math.max(-1, Math.min(1, vz)))};
+  // rotation matrix R = Rz(a)·Rx(b)·Ry(g), world: x east, y north, z up
+  const R = [[ca*cg - sa*sb*sg, -sa*cb, ca*sg + sa*sb*cg], [sa*cg + ca*sb*sg, ca*cb, sa*sg - ca*sb*cg], [-cb*sg, sb, cb*cg]];
+  const mul = v => [R[0][0]*v[0] + R[0][1]*v[1] + R[0][2]*v[2], R[1][0]*v[0] + R[1][1]*v[1] + R[1][2]*v[2], R[2][0]*v[0] + R[2][1]*v[1] + R[2][2]*v[2]];
+  const f = mul([0, 0, -1]);
+  const ang = ((((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) % 360) + 360) % 360;
+  const upDev = ang === 90 ? [1, 0, 0] : ang === 270 ? [-1, 0, 0] : ang === 180 ? [0, -1, 0] : [0, 1, 0]; // the screen's "up", in phone axes
+  const u = mul(upDev);
+  let r = [f[1], -f[0], 0]; const rl = Math.hypot(r[0], r[1]) || 1; r = [r[0]/rl, r[1]/rl, 0];   // level "right" across the view
+  const up = [r[1]*f[2] - r[2]*f[1], r[2]*f[0] - r[0]*f[2], r[0]*f[1] - r[1]*f[0]];               // level "up" across the view
+  const roll = Math.atan2(-(u[0]*r[0] + u[1]*r[1] + u[2]*r[2]), u[0]*up[0] + u[1]*up[1] + u[2]*up[2]);
+  return {h: Math.atan2(f[0], f[1]), p: Math.asin(Math.max(-1, Math.min(1, f[2]))), r: roll};
 }
 window.addEventListener("deviceorientation", e => {
   if (e.alpha == null || e.beta == null || e.gamma == null) return;
@@ -1622,6 +1639,7 @@ window.addEventListener("deviceorientation", e => {
     const dp = now.p - gyroPrev.p;
     if (Math.abs(dh) < 0.5) st.yaw -= dh;                // turning right = heading grows = camera yaw goes negative
     if (Math.abs(dp) < 0.5) st.pitch = Math.max(-0.9, Math.min(0.6, st.pitch + dp));
+    if (st.view === "eye"){ let dr = now.r - gyroPrev.r; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); if (Math.abs(dr) < 0.5 && Math.abs(dr) > 0.0005) setRoll(st.roll + dr); } // tilting the phone sideways tilts the camera
   }
   gyroPrev = now;
 });
@@ -3118,7 +3136,10 @@ $("studioBtn").addEventListener("click", e => { e.stopPropagation(); setStudioPa
 $("studioClose").addEventListener("click", e => { e.stopPropagation(); setStudioPanel(false); });
 $("studioPanel").addEventListener("pointerdown", e => e.stopPropagation());
 ["afcBtn","driveBtn","showGo","gyroBtn"].forEach(id => $(id).addEventListener("pointerdown", e => e.stopPropagation()));
-$("gyroBtn").hidden = !gyroOK; vf.appendChild($("gyroBtn")); // lives outside the eye-only controls, so it shows while walking too
+$("gyroBtn").hidden = !gyroOK; vf.appendChild($("gyroBtn"));
+$("gyroZeroBtn").hidden = !gyroOK; vf.appendChild($("gyroZeroBtn"));
+$("gyroZeroBtn").addEventListener("pointerdown", e => e.stopPropagation());
+$("gyroZeroBtn").addEventListener("click", e => { e.stopPropagation(); gyroZero(); }); // lives outside the eye-only controls, so it shows while walking too
 $("gyroBtn").addEventListener("click", e => { e.stopPropagation(); setGyro(!gyroOn); });
 $("afcBtn").addEventListener("click", e => { e.stopPropagation(); setAfC(!st.afCont); });
 $("driveBtn").addEventListener("click", e => { e.stopPropagation(); setBurst(!st.burst); });
