@@ -42,7 +42,7 @@ L[563] = '''
       <li>Mount the <b>70–200 mm</b>. A short lens = small figures and the whole hall in frame.</li>
       <li>Camera <b>vertical</b> (▯ / O). The figure is tall and narrow.</li>
       <li><b>AF-C</b>: the model walks towards you, the distance changes all the time. Keep the shutter half-pressed and the camera keeps focusing.</li>
-      <li><b>Burst</b>: hold the shutter and the camera fires ~8 frames a second. Pick the best on the card.</li>
+      <li><b>Burst</b>: hold the shutter and the camera fires 3 frames a second. Pick the best on the card.</li>
     </ul>
     <p><b>Every photo</b></p>
     <ul>
@@ -66,6 +66,7 @@ L[564] = '''
       <li><b>Rear dial</b> (under your thumb, at the back) → <span class="hl">shutter</span>. Works in M and S, in P it shifts the combination.</li>
       <li><b>ISO</b> (button on top): tap it, it lights up, and the <b>rear dial</b> changes ISO. Tap again or wait 8 s = done.</li>
       <li><b>WB</b>: like ISO, the rear dial picks the white balance (AUTO, Daylight, Cloudy…).</li>
+      <li><b>Drive</b>: the label by the camera switches single shot, burst (3 frames a second) and self-timer 2, 5 and 10 s.</li>
       <li><b>±</b> exposure compensation: in P, S, A the rear dial in 1/3 EV steps. Does nothing in M.</li>
       <li><b>Shutter button</b>: a tap in view 2 takes a photo.</li>
     </ul>

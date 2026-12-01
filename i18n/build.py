@@ -12,7 +12,7 @@ def load(lang):
         long.update(m.L)
     return d, long
 # the long note sheets are matched by how their Czech text starts (stable when the file changes)
-LONG_KEYS = {551:'<svg viewBox="0 0 320 236" class="tri"', 553:'\n    <p class="d">Foťák ti někdo rozházel', 555:'\n    <p><b>1 · Všechno ostré</b>',
+LONG_KEYS = {600:'\n    <p class="d">Na rodinné fotce', 551:'<svg viewBox="0 0 320 236" class="tri"', 553:'\n    <p class="d">Foťák ti někdo rozházel', 555:'\n    <p><b>1 · Všechno ostré</b>',
   557:'\n    <p class="d">Perspektivu (tvar', 559:'\n    <p class="d">V tomhle levelu máš', 561:'\n    <p class="d">Světla ovládáš',
   563:'\n    <p class="d">Máš 3 minuty', 564:'\n    <p class="d">Pohled <b>2 · Nastavit</b>', 566:'\n    <p>Světlo do snímku',
   567:'\n    <p class="mono">f/1,4', 569:'\n    <p class="mono">1/8000', 571:'\n    <p class="mono">ISO 100', 573:'\n    <p>Světlo má barvu',

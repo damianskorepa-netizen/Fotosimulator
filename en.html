@@ -737,7 +737,7 @@ button{font:inherit;color:inherit}
       <button type="button" class="eloupe" id="eyeLoupe" aria-pressed="false">Loupe 3×</button>
       <button type="button" class="egyro" id="gyroBtn" aria-pressed="false" hidden>◎ Gyro</button>
       <button type="button" class="egyro ezero" id="gyroZeroBtn" hidden aria-label="Reset the gyro: the phone's current position becomes level">⊙ Level</button>
-      <div class="edrive" id="eDrive"><button type="button" id="afcBtn" aria-pressed="false">AF-S</button><button type="button" id="driveBtn" aria-pressed="false">Single</button></div>
+      <div class="edrive" id="eDrive"><button type="button" id="afcBtn" aria-pressed="false">AF-S</button><button type="button" id="driveBtn" aria-pressed="false">1 shot</button></div>
       <div class="elean" id="elean">
         <button type="button" data-r="1" aria-label="Tilt left">⟲</button>
         <button type="button" data-r="-1" aria-label="Tilt right">⟳</button>
@@ -1001,12 +1001,17 @@ const LEVELS = [
            {id:"soft", name:"Soft light", short:"Softbox close, gentle transitions"},
            {id:"side", name:"Side light and reflector", short:"Light from the side, shadow filled by a reflector board"},
            {id:"rim", name:"Backlight", short:"Light behind the bottle, black background"}],
-    spawn:{from:[0,1.62,2.2], to:[0,1.45,0.2], yaw:0, pitch:-0.18}, arrive:"You switch on the studio lights…" }
+    spawn:{from:[0,1.62,2.2], to:[0,1.45,0.2], yaw:0, pitch:-0.18}, arrive:"You switch on the studio lights…" },
+  { key:"group", store:"l6", af:true, scene:"room", sceneEV:7, temp:3200, bgDist:1.5, start:{N:4, T:"1/60", ISO:400, D:2, WB:"auto"},
+    title:"Family group", place:"Living room", eyebrow:"Level 6 · Family group", h2:"The photographer has to be in the photo too",
+    story:"The family has gathered in the living room: four sit on the sofa, three stand behind it. Only you are missing. Put the camera on the tripod, aim it at the family, set the self-timer and go and stand behind the sofa on the left. All eight people must be in the photo, whole and sharp.",
+    shots:[{id:"family", name:"Family photo", short:"All 8 including you, from the tripod on the self-timer, everyone sharp"}],
+    spawn:{from:[0,1.62,3.6], to:[0,1.62,2.0], yaw:0, pitch:-0.08}, arrive:"The family is settling on the sofa…" }
 ];
 let L = LEVELS[0];
 const WB_PRESETS = [{id:"auto", l:"AUTO", k:0}, {id:"sun", l:"Daylight", k:5200}, {id:"cloud", l:"Cloudy", k:6000}, {id:"shade", l:"Shade", k:7000}, {id:"tung", l:"Tungsten", k:3200}, {id:"fluo", l:"Fluorescent", k:4000}, {id:"k10000", l:"10 000 K", k:10000}];
 let awbErr = 0; // how far the automatic white balance missed on the frame being taken
-const AWB_MISS = new Set(["portrait","show","still"]); // where the automatic WB sometimes misses (not in the aperture or motion lessons)
+const AWB_MISS = new Set(["portrait","show","still","group"]); // where the automatic WB sometimes misses (not in the aperture or motion lessons)
 const wbK = () => WB_PRESETS[st.wbi].k || Math.round(L.temp*0.98 + awbErr);
 function rollAwb(){ // most frames it is close, about one in three it is visibly off
   if (WB_PRESETS[st.wbi].id !== "auto" || !AWB_MISS.has(L.key)) return 0;
@@ -1024,6 +1029,7 @@ function kelvinRGB(T){
 function wbGains(){ const a = kelvinRGB(L.temp), w = kelvinRGB(wbK()); const g = [a[0]/w[0], a[1]/w[1], a[2]/w[2]]; return g.map(v => v/g[1]); }
 
 const st = {
+  drive:"single", burst:false,
   body: BODIES[0], // every game starts on APS-C; switching to full frame is the player's call
   lens: LENSES.find(l => l.id === store.get("hl-lens")) || LENSES[0],
   ni: APERTURES.indexOf(L.start.N),
@@ -1302,6 +1308,104 @@ bb.frustumCulled = false;
 bbItems.forEach(([x,z,w,h,c],i) => { dummy.position.set(x,0,z); dummy.rotation.set(0,0,0); dummy.scale.set(w,h,1); dummy.updateMatrix(); bb.setMatrixAt(i, dummy.matrix); cellAttr.setX(i, c); });
 scene.add(bb); pickables.push(bb);
 
+/* ===================== Level 6: family group in the living room ===================== */
+const roomG = new THREE.Group(); roomG.visible = false; scene.add(roomG); pickables.push(roomG);
+const room = {built:false, people:[], self:null};
+const SOFA = {x0:-1.55, x1:1.55, z0:-3.0, z1:-1.85}, SELF_SPOT = [-1.0, -3.3];
+function makePerson(o){ // a little nicer than the street people: rounded limbs, knees, a face
+  const lm = c => new THREE.MeshLambertMaterial({color:C(c)});
+  const skin = lm(o.skin), shirt = lm(o.shirt), pants = lm(o.pants), hairM = lm(o.hair), shoe = lm(0x1b1b1d), dark = new THREE.MeshBasicMaterial({color:0x1a1210});
+  const cyl = (rt, rb, h, m, seg = 14) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
+  const sph = (r, m, a = 16, b = 12) => new THREE.Mesh(new THREE.SphereGeometry(r, a, b), m);
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const legs = [-0.09, 0.09].map(x => {
+    const hip = new THREE.Group(); hip.position.set(x, 0.92, 0); body.add(hip);
+    const th = cyl(0.078, 0.062, 0.46, o.skirt ? skin : pants); th.position.y = -0.23; hip.add(th);
+    const knee = new THREE.Group(); knee.position.y = -0.46; hip.add(knee);
+    knee.add(sph(0.062, o.skirt ? skin : pants, 10, 8));
+    const sh = cyl(0.058, 0.045, 0.42, o.skirt ? skin : pants); sh.position.y = -0.21; knee.add(sh);
+    const ft = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.07, 0.24), shoe); ft.position.set(0, -0.44, 0.05); knee.add(ft);
+    return {hip, knee, ft};
+  });
+  const hips = cyl(0.155, 0.165, 0.16, pants); hips.position.y = 0.92; hips.scale.z = 0.72; body.add(hips);
+  const torso = cyl(0.175, 0.15, 0.52, shirt); torso.position.y = 1.22; torso.scale.z = 0.66; body.add(torso);
+  const sho = sph(0.18, shirt); sho.scale.set(1.08, 0.42, 0.68); sho.position.y = 1.46; body.add(sho);
+  if (o.skirt){ const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.27, 0.5, 18, 1, true), pants); sk.material.side = THREE.DoubleSide; sk.position.y = 0.72; body.add(sk); o.skirtM = sk; }
+  const arms = [-1, 1].map(sd => {
+    const sh = new THREE.Group(); sh.position.set(sd*0.205, 1.45, 0); body.add(sh);
+    const up = cyl(0.052, 0.045, 0.3, shirt); up.position.y = -0.15; sh.add(up);
+    const el = new THREE.Group(); el.position.y = -0.3; sh.add(el);
+    const fo = cyl(0.043, 0.036, 0.27, skin); fo.position.y = -0.135; el.add(fo);
+    const hd = sph(0.045, skin, 10, 8); hd.position.y = -0.29; el.add(hd);
+    sh.rotation.z = sd*0.08; return {sh, el};
+  });
+  const neck = cyl(0.048, 0.054, 0.1, skin); neck.position.y = 1.56; body.add(neck);
+  const head = sph(0.105, skin); head.position.y = 1.68; head.scale.set(0.92, 1.1, 0.98); body.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.112, 16, 10, 0, Math.PI*2, 0, Math.PI*(o.bald ? 0.32 : 0.56)), hairM); hair.position.set(0, 1.695, -0.015); hair.scale.set(0.95, 1.1, 1.02); hair.rotation.x = -0.45; body.add(hair); // tipped back to show the face
+  if (o.long){ const bk = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.32, 0.07), hairM); bk.position.set(0, 1.57, -0.075); body.add(bk); }
+  [-0.035, 0.035].forEach(x => { const e = sph(0.012, dark, 8, 6); e.position.set(x, 1.7, 0.097); body.add(e); });
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.008, 0.01), new THREE.MeshBasicMaterial({color:0x7a3a30})); mouth.position.set(0, 1.635, 0.1); body.add(mouth);
+  if (o.sit){ // sitting: thighs forward, shins down, hands on the lap
+    legs.forEach(l => { l.hip.rotation.x = -Math.PI/2; l.knee.rotation.x = Math.PI/2; });
+    arms.forEach(a => { a.sh.rotation.x = -0.35; a.el.rotation.x = -1.05; });
+    if (o.skirtM){ o.skirtM.rotation.x = -1.2; o.skirtM.position.set(0, 0.86, 0.2); o.skirtM.scale.set(1, 0.9, 0.6); }
+    body.position.y = 0.5*1.78/o.h - 0.92;   // hips on the cushion whatever the size
+  } else if (o.hug){ arms[o.hug > 0 ? 1 : 0].sh.rotation.z = o.hug*1.1; }
+  g.scale.setScalar(o.h/1.78);
+  g.userData = {name:o.name, head, feet:legs.map(l => l.ft), sit:!!o.sit};
+  return g;
+}
+function buildRoom(){
+  if (room.built) return; room.built = true;
+  const lm = (c, map) => new THREE.MeshLambertMaterial({color:C(c), map: map || null});
+  const wood = cnv(256, 256, g => { g.fillStyle = "#8a5a36"; g.fillRect(0,0,256,256); for (let i=0;i<16;i++){ g.fillStyle = `hsl(25,${35+Math.random()*15}%,${28+Math.random()*12}%)`; g.fillRect(0, i*16, 256, 15); g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(((i*97)%256), i*16, 2, 16); }
+    for (let k=0;k<300;k++){ g.fillStyle = "rgba(60,30,10,.12)"; g.fillRect(Math.random()*256, Math.random()*256, 20 + Math.random()*40, 1); } });
+  wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(4, 5);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 8), lm(0xffffff, wood)); floor.rotation.x = -Math.PI/2; floor.position.set(0, 0, 0.2); roomG.add(floor);
+  const paper = cnv(128, 128, g => { g.fillStyle = "#d9c9a8"; g.fillRect(0,0,128,128); g.fillStyle = "rgba(150,110,70,.16)"; for (let x=0;x<128;x+=16) g.fillRect(x, 0, 5, 128); });
+  paper.wrapS = paper.wrapT = THREE.RepeatWrapping; paper.repeat.set(6, 2);
+  const wallM = lm(0xffffff, paper), sideM = lm(0xd4c6a8);
+  const wall = (w, x, z, ry, m) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.7), m); p.position.set(x, 1.35, z); p.rotation.y = ry; roomG.add(p); };
+  wall(7.4, 0, -3.8, 0, wallM); wall(8, -3.7, 0.2, Math.PI/2, sideM); wall(8, 3.7, 0.2, -Math.PI/2, sideM); wall(7.4, 0, 4.2, Math.PI, sideM);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 8), new THREE.MeshBasicMaterial({color:C(0x8a857c)})); ceil.rotation.x = Math.PI/2; ceil.position.set(0, 2.7, 0.2); roomG.add(ceil);
+  const skirting = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.1, 0.02), lm(0xf3efe8)); skirting.position.set(0, 0.05, -3.79); roomG.add(skirting);
+  // sofa
+  const fab = lm(0x3f6f73), fab2 = lm(0x4a7e82);
+  const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); roomG.add(b); return b; };
+  box(2.9, 0.3, 0.85, fab, 0, 0.2, -2.575); box(2.9, 0.62, 0.24, fab, 0, 0.62, -2.9);
+  [-1, 0, 1].forEach(i => { box(0.84, 0.13, 0.6, fab2, i*0.86, 0.41, -2.47); box(0.84, 0.42, 0.14, fab2, i*0.86, 0.72, -2.74); });
+  [-1, 1].forEach(sd => box(0.2, 0.62, 1.0, fab, sd*1.45, 0.36, -2.5));
+  [-1.3, 1.3].forEach(x => [-2.08, -2.92].forEach(z => box(0.05, 0.06, 0.05, lm(0x2a1d14), x, 0.03, z)));
+  // rug, coffee table off to the side, floor lamp, plant, shelf, pictures, window
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.0), lm(0x9b4a3a)); rug.rotation.x = -Math.PI/2; rug.position.set(0, 0.004, -1.3); roomG.add(rug);
+  const rug2 = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.7), lm(0xc98a5a)); rug2.rotation.x = -Math.PI/2; rug2.position.set(0, 0.006, -1.3); roomG.add(rug2);
+  box(0.9, 0.04, 0.55, lm(0x6b4630), 2.35, 0.45, -1.4); [[-0.4,-0.22],[0.4,-0.22],[-0.4,0.22],[0.4,0.22]].forEach(([dx,dz]) => box(0.04, 0.44, 0.04, lm(0x4a2f20), 2.35 + dx, 0.22, -1.4 + dz));
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.55, 8), lm(0x222222)); pole.position.set(-2.35, 0.78, -3.3); roomG.add(pole);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.3, 18, 1, true), new THREE.MeshBasicMaterial({color:0xffe2b0, side:THREE.DoubleSide})); shade.position.set(-2.35, 1.6, -3.3); roomG.add(shade);
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.35, 14), lm(0xb8735a)); pot.position.set(2.55, 0.18, -3.35); roomG.add(pot);
+  for (let i=0;i<9;i++){ const lf = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), lm(i%2 ? 0x3e6e35 : 0x4d8040)); lf.scale.set(0.6, 1.4, 0.35); lf.position.set(2.55 + Math.cos(i*0.7)*0.18, 0.62 + (i%3)*0.18, -3.35 + Math.sin(i*0.7)*0.18); lf.rotation.z = Math.cos(i)*0.5; roomG.add(lf); }
+  box(0.35, 1.9, 1.4, lm(0x5a3d2a), 3.5, 0.95, -0.6);
+  for (let r=0;r<4;r++) for (let b=0;b<7;b++){ const c = [0x8a2f2f,0x2f4f7a,0xd9a441,0x3d6b4a,0x6b4f8a,0xcfc6b5][(r*7+b)%6]; box(0.2, 0.26 + (b%3)*0.03, 0.12, lm(c), 3.38, 0.32 + r*0.46, -1.15 + b*0.16); }
+  const frame = (x, y, w, h, c) => { box(w + 0.08, h + 0.08, 0.03, lm(0x3a2a1c), x, y, -3.78); box(w, h, 0.035, lm(c), x, y, -3.77); };
+  frame(-0.75, 1.85, 0.6, 0.42, 0x6f8fa8); frame(0.25, 1.9, 0.42, 0.55, 0xc9a66b); frame(1.05, 1.8, 0.5, 0.36, 0x9a6b55);
+  box(1.1, 1.2, 0.02, new THREE.MeshBasicMaterial({color:0x1f2a3a}), -2.7, 1.55, -3.785); box(0.5, 1.4, 0.04, lm(0xa8433a), -3.3, 1.5, -3.76); box(0.5, 1.4, 0.04, lm(0xa8433a), -2.1, 1.5, -3.76);
+  // lights: white here, the warm colour comes from the white balance (light temperature 3 200 K)
+  const key = new THREE.DirectionalLight(0xffffff, 0.75); key.position.set(-1.6, 2.6, 1.8); key.target.position.set(0, 0.9, -2.8); roomG.add(key, key.target);
+  const bulb = new THREE.PointLight(0xffffff, 0.55, 9); bulb.position.set(0.3, 2.55, -1.2); roomG.add(bulb);
+  // the family: four on the sofa, three behind it; the empty place behind on the left is yours
+  const fam = [
+    {name:"Grandma", h:1.62, sit:true, x:-0.88, z:-2.6, shirt:0x8a4f6b, pants:0x4b3f5a, skin:0xf0cdb0, hair:0xcfcac2, skirt:true},
+    {name:"Grandpa", h:1.76, sit:true, x:-0.3, z:-2.6, shirt:0x6b7f5a, pants:0x3c3c3c, skin:0xe8c0a0, hair:0xbab5ad, bald:true},
+    {name:"Annie", h:1.22, sit:true, x:0.3, z:-2.45, shirt:0xe0a030, pants:0x3d5a80, skin:0xf2d2bc, hair:0x8a5a2b, long:true},
+    {name:"Mum", h:1.68, sit:true, x:0.88, z:-2.6, shirt:0xc76b3b, pants:0x2b2f3a, skin:0xe0b494, hair:0x3a2618, long:true},
+    {name:"Dad", h:1.84, x:-0.28, z:-3.3, shirt:0x3d5a80, pants:0x2b2f3a, skin:0xe0b494, hair:0x2a1d14},
+    {name:"Auntie", h:1.7, x:0.42, z:-3.3, shirt:0x9c2f2f, pants:0x333333, skin:0xc99a74, hair:0x111111, long:true},
+    {name:"Uncle", h:1.8, x:1.12, z:-3.3, shirt:0x2f6f4f, pants:0x4b5a6b, skin:0xe8c0a0, hair:0x6b4a2b}
+  ];
+  fam.forEach(f => { const p = makePerson(f); p.position.set(f.x, 0, f.z); roomG.add(p); room.people.push(p); });
+  room.self = makePerson({name:"you", h:1.78, shirt:0x26292e, pants:0x1e2024, skin:0xe0b494, hair:0x2a1d14});
+  room.self.visible = false; roomG.add(room.self);
+}
 /* ===================== Level 2: city street ===================== */
 const cityG = new THREE.Group(); cityG.visible = false; scene.add(cityG);
 const walkers = [];
@@ -1664,12 +1768,45 @@ window.addEventListener("deviceorientation", e => {
 /* drive & focus modes for the runway: AF-C keeps tracking while the shutter is half-pressed; series shoots while held */
 let halfHeld = false, halfFocused = false, spaceHeld = false, burst = null, lastAfc = 0;
 function setAfC(on){ st.afCont = on; const b = $("afcBtn"); if (b){ b.textContent = on ? "AF-C" : "AF-S"; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); } toast(on ? "AF-C: while you hold the shutter half-pressed, the camera keeps refocusing." : "AF-S: focuses once on half-press and holds."); }
-function setBurst(on){ st.burst = on; const b = $("driveBtn"); if (b){ b.textContent = on ? "Burst" : "Single"; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); } toast(on ? "Burst: while you hold the shutter, it shoots about 8 frames per second." : "Single frames."); }
+const DRIVES = [{id:"single", l:"1 shot"}, {id:"burst", l:"burst 3/s"}, {id:"t2", l:"self-timer 2 s"}, {id:"t5", l:"self-timer 5 s"}, {id:"t10", l:"self-timer 10 s"}];
+const DRIVE_TIP = {single:"Single shot: one press, one photo.", burst:"Burst: while you hold the shutter it takes 3 frames a second. With AF-C ideal for movement, like models on the runway.",
+  t2:"Self-timer 2 s: the camera fires 2 s after you press. You're not touching the shutter, so nothing shakes.", t5:"Self-timer 5 s.", t10:"Self-timer 10 s: enough time to get there and stand in the frame."};
+function setDrive(d, quiet){
+  st.drive = d; st.burst = d === "burst"; if (selfT) cancelSelfTimer();
+  const b = $("driveBtn"); if (b){ b.textContent = d === "single" ? "1 shot" : d === "burst" ? "Burst" : "⏱ " + d.slice(1) + " s"; b.classList.toggle("on", d !== "single"); b.setAttribute("aria-pressed", d !== "single"); }
+  if (!quiet) toast(DRIVE_TIP[d]); requestCam(); refresh();
+}
+const nextDrive = () => DRIVES[(DRIVES.findIndex(x => x.id === st.drive) + 1) % DRIVES.length].id;
+/* self-timer: counts down with beeps and a blinking red lamp on the front of the camera */
+let selfT = null;
+function beep(f, len = 0.07){
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.12, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + len);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + len + 0.02);
+  } catch(e){}
+}
+const setLed = on => { if (tripod.led) tripod.led.visible = on; };
+function startSelfTimer(){
+  const sec = +st.drive.slice(1);
+  if (st.af && L.af) autofocus();                       // it focuses when you press, like a real camera
+  selfT = {end: performance.now() + sec*1000, last: sec + 1};
+  beep(1200); toast(`Self-timer: ${sec} s. Go and take your place!`);
+}
+function cancelSelfTimer(say){ selfT = null; setLed(false); if (say) toast("Self-timer cancelled."); }
+function selfTick(now){
+  if (!selfT) return;
+  const left = (selfT.end - now)/1000, s = Math.ceil(left);
+  if (s < selfT.last && s > 0){ selfT.last = s; beep(left < 2.05 ? 1900 : 1300); toast(`Self-timer: ${s} s`); }
+  setLed(left < 2 ? now % 250 < 125 : now % 1000 < 500);
+  if (left <= 0){ selfT = null; setLed(false); shoot(false, true); }
+}
+function setBurst(on){ st.burst = on; const b = $("driveBtn"); if (b){ b.textContent = on ? "Burst" : "1 shot"; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); } toast(on ? "Burst: while you hold the shutter, it shoots about 8 frames per second." : "Single frames."); }
 function startBurst(){ burst = {frames:[], last:0}; }
 function burstTick(now){
   if (!burst) return;
   if (!(halfHeld || spaceHeld)){ endBurst(); return; }
-  if (!busy && !exposing && now - burst.last >= 125){ burst.last = now; shoot(true); }
+  if (!busy && !exposing && now - burst.last >= 333){ burst.last = now; shoot(true); }
 }
 function endBurst(){
   const b = burst; burst = null; if (!b || !b.frames.length) return;
@@ -2091,9 +2228,9 @@ function updateGroupVis(){
   real.visible = meadow && !S.bb; bb.visible = meadow && S.bb; ground.visible = meadow;
   cityG.visible = L.scene === "city"; modelG.visible = !!L.model;
   if (L.scene === "city"){ scene.fog.near = 60; scene.fog.far = 320; }
-  const hall = L.scene === "show" || L.scene === "still"; // indoor: dark room, lamps do the work
-  showG.visible = L.scene === "show"; stillG.visible = L.scene === "still"; sky.visible = !hall; scene.background = hall ? C(L.scene === "still" ? 0x141416 : 0x060608) : null;
-  hemi.intensity = L.scene === "show" ? 0.2 : L.scene === "still" ? 0.07/studioPower() : 0.95; sun.intensity = L.scene === "show" ? 0.22 : L.scene === "still" ? 0 : 1.5;
+  const hall = L.scene === "show" || L.scene === "still" || L.scene === "room"; // indoor: dark room, lamps do the work
+  showG.visible = L.scene === "show"; stillG.visible = L.scene === "still"; roomG.visible = L.scene === "room"; sky.visible = !hall; scene.background = hall ? C(L.scene === "still" ? 0x141416 : 0x060608) : null;
+  hemi.intensity = L.scene === "show" ? 0.2 : L.scene === "still" ? 0.07/studioPower() : L.scene === "room" ? 0.55 : 0.95; sun.intensity = L.scene === "show" ? 0.22 : L.scene === "still" || L.scene === "room" ? 0 : 1.5;
   if (hall){ scene.fog.color.set(0x060608); scene.fog.near = 30; scene.fog.far = 90; } else scene.fog.color.copy(FOG);
 }
 function applyStyle(s){
@@ -2143,7 +2280,9 @@ function updateCamera(){
   if (tripod.cam && !risk.ev) tripod.cam.visible = onTp && !atEye;      // the camera sits on the tripod head; hidden when we look through it
   if (onTp && atEye) camera.position.set(tripod.x, tripod.h, tripod.z); // the picture is taken from the tripod head
   if (roll && atEye && !onTp){ camera.position.x += Math.cos(st.yaw)*Math.sin(-roll)*0.28; camera.position.z += -Math.sin(st.yaw)*Math.sin(-roll)*0.28; camera.position.y -= (1 - Math.cos(roll))*0.28; }
-  camera.rotation.set(st.pitch + w.p, st.yaw + w.y, roll + w.r + (atEye && st.vertical ? Math.PI/2 : 0));
+  const away = onTp && atEye && !atTripod(); // a picture taken while you are away (self-timer) looks where the tripod head points
+  if (away) camera.rotation.set(tripod.pitch, tripod.yaw, tripod.roll + (st.vertical ? Math.PI/2 : 0));
+  else camera.rotation.set(st.pitch + w.p, st.yaw + w.y, roll + w.r + (atEye && st.vertical ? Math.PI/2 : 0));
   if (st.view === "eye") updateHorizon(roll + w.r + (st.vertical ? Math.PI/2 : 0));
   camera.updateMatrixWorld();
 }
@@ -2197,6 +2336,16 @@ const accMat = new THREE.ShaderMaterial({
 });
 function pushOut(cx, cz, rad){ const d = Math.hypot(camPos.x - cx, camPos.z - cz); if (d < rad && d > 1e-6){ camPos.x = cx + (camPos.x-cx)*rad/d; camPos.z = cz + (camPos.z-cz)*rad/d; } }
 function clampWalk(){
+  if (L.scene === "room"){
+    camPos.x = Math.max(-3.3, Math.min(3.1, camPos.x)); camPos.z = Math.max(-3.5, Math.min(3.8, camPos.z));
+    const m = 0.28, S = SOFA; // you walk around the sofa, not through it
+    if (camPos.x > S.x0 - m && camPos.x < S.x1 + m && camPos.z > S.z0 - m && camPos.z < S.z1 + m){
+      const d = [camPos.x - (S.x0 - m), (S.x1 + m) - camPos.x, camPos.z - (S.z0 - m), (S.z1 + m) - camPos.z], k = d.indexOf(Math.min(...d));
+      if (k === 0) camPos.x = S.x0 - m; else if (k === 1) camPos.x = S.x1 + m; else if (k === 2) camPos.z = S.z0 - m; else camPos.z = S.z1 + m;
+    }
+    for (const p of room.people){ if (p.userData.sit) continue; const dx = camPos.x - p.position.x, dz = camPos.z - p.position.z, r = Math.hypot(dx, dz); if (r < 0.4 && r > 0){ camPos.x = p.position.x + dx/r*0.4; camPos.z = p.position.z + dz/r*0.4; } }
+    return;
+  }
   if (L.scene === "still"){ camPos.x = Math.max(-3.5, Math.min(3.5, camPos.x)); camPos.z = Math.max(-1.3, Math.min(3.5, camPos.z)); return; }
   if (L.scene === "show"){ camPos.x = Math.max(-4.5, Math.min(4.5, camPos.x)); camPos.z = Math.max(2.4, Math.min(5.5, camPos.z)); return; } // pit ~6 m from the runway end: a full figure fits at 70 mm
   if (L.scene === "city"){ camPos.x = Math.max(-30, Math.min(30, camPos.x)); camPos.z = Math.max(-11.6, Math.min(9, camPos.z)); return; }
@@ -2233,6 +2382,7 @@ function buildTripod(){
   cb.add(tat(new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.084, 0.038), bodyM), 0.054, -0.004, -0.012));
   const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.1, 18), glassM); lens.rotation.x = Math.PI/2; lens.position.set(0, -0.004, -0.055); cb.add(lens);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.054), new THREE.MeshBasicMaterial({color:0x26303a})); scr.position.set(-0.01, -0.004, 0.0455); cb.add(scr);
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 6), new THREE.MeshBasicMaterial({color:0xff2a1a})); led.position.set(0.045, 0.022, -0.006); led.visible = false; cb.add(led); tripod.led = led;
   cb.visible = false; scene.add(cb); tripod.cam = cb;
   return g;
 }
@@ -2405,9 +2555,9 @@ function loop(time){
     }
   }
   if (tpLevel()){ placeTripodMesh(); updTripodUI(); }
-  streetRisk(dt, time);
+  streetRisk(dt, time); burstTick(time); selfTick(time);
   if (L.key === "show"){
-    tickShow(time); burstTick(time);
+    tickShow(time);
     if (st.afCont && st.af && (halfHeld || spaceHeld) && st.view === "eye" && !exposing && time - lastAfc > 90 && !hunt){ lastAfc = time; autofocus(); }
   }
   if (exposing){ exposing.poses.push(poseNow(time)); if (time - exposing.t0 >= exposing.T) finishExposure(time); }
@@ -2704,7 +2854,7 @@ function updateAfKnob(){ if (afKnob) afKnob.position.z = afKnobZ + (st.af ? -0.5
 const LABELS = [
   ["front","front dial · aperture", [2.2, 0.6, -1.2]], ["rear","rear dial · shutter", [0.4, 0.9, 0.6]],
   ["focus","focus ring", [-4.2, 1.2, 0]], ["zoom","zoom", [-4.2, 1.2, 0]], ["iso","ISO", [0, 0.9, 0]], ["wb","WB", [0, 0.9, 0]],
-  ["shutter","shutter button", [1.2, 1.4, 0.6]], ["mode","mode P S A M", [0, 1.1, 0]], ["afmf","AF / MF", [-1.6, -0.2, 0]], ["cap","lens cap", [0, -2.4, -0.4]]
+  ["shutter","shutter button", [1.2, 1.4, 0.6]], ["mode","mode P S A M", [0, 1.1, 0]], ["afmf","AF / MF", [-1.6, -0.2, 0]], ["cap","lens cap", [0, -2.4, -0.4]], ["drive","drive", [-1.6, 0.6, 0]]
 ];
 /* what matters for this lesson: highlighted in view 2, the rest fades back */
 const LEVEL_FOCUS = {
@@ -2712,10 +2862,11 @@ const LEVEL_FOCUS = {
   exp:      {key:["rear","front","iso","wb"], dim:["focus","zoom","afmf"], note:"Here shutter, aperture, ISO and white balance decide."},
   portrait: {key:["zoom","focus","front"], dim:["wb","iso"], note:"Here focal length (and distance), focus on the eye and aperture decide."},
   show:     {key:["rear","front","iso","zoom","afmf"], dim:["wb","mode"], note:"Here a fast shutter, open aperture, ISO, focal length and AF decide."},
-  still:    {key:["front","rear","iso","wb","focus"], dim:["zoom","afmf"], note:"Here exposure (aperture, shutter, ISO), white balance and focus decide. But mostly the lights."}
+  still:    {key:["front","rear","iso","wb","focus"], dim:["zoom","afmf"], note:"Here exposure (aperture, shutter, ISO), white balance and focus decide. But mostly the lights."},
+  group:    {key:["drive","front","rear","iso","wb","zoom"], dim:["mode"], note:"What matters here: the self-timer (drive), an aperture for both rows of people, shutter, ISO and focal length so everyone fits."}
 };
 const SD_OF = {front:"n", rear:"t", iso:"iso", wb:"wb", zoom:"f", focus:"d"};
-const KEY_NAME = {front:"aperture", rear:"shutter", iso:"ISO", wb:"WB", zoom:"focal length", focus:"focus", afmf:"AF/MF", mode:"mode"};
+const KEY_NAME = {drive:"drive", front:"aperture", rear:"shutter", iso:"ISO", wb:"WB", zoom:"focal length", focus:"focus", afmf:"AF/MF", mode:"mode"};
 function applyLevelFocus(){
   const f = LEVEL_FOCUS[L.key] || {key:[], dim:[]};
   LABELS.forEach(([k], i) => { const el = labelEls[i]; el.classList.toggle("key", f.key.includes(k)); el.classList.toggle("dim", f.dim.includes(k)); });
@@ -2744,10 +2895,10 @@ const labelEls = LABELS.map(([k, t]) => {
       if (k === "zoom"){ zoomBy(-e.deltaY/500); return; }
       const n = wheelSteps(e, "lb" + k); if (n){ STEP[k](-n); refresh(); }
     }, {passive:false});
-  } else if (k === "afmf" || k === "cap"){
+  } else if (k === "afmf" || k === "cap" || k === "drive"){
     d.classList.add("tap");
     d.addEventListener("pointerdown", e => e.stopPropagation());
-    d.addEventListener("click", e => { e.stopPropagation(); if (k === "afmf") toggleAF(); else { setCap(!st.cap); click(0); } });
+    d.addEventListener("click", e => { e.stopPropagation(); if (k === "afmf") toggleAF(); else if (k === "drive"){ setDrive(nextDrive()); click(0); } else { setCap(!st.cap); click(0); } });
   } else d.textContent = t;
   return d;
 });
@@ -2832,12 +2983,13 @@ function renderCam(){
   cr.render(cs, cc);
   rig.updateMatrixWorld();
   LABELS.forEach(([k,,off], i) => {
-    const m = ctl[k], el = labelEls[i];
+    const m = ctl[k] || (k === "drive" ? ctl.mode : null), el = labelEls[i]; // the drive setting sits by the mode dial
     if (!m || !m.parent || (k === "zoom" && !zoomRing)){ el.hidden = true; return; }
     m.getWorldPosition(tmpV); tmpV.x += off[0]; tmpV.y += off[1]; tmpV.z += off[2];
     tmpV.project(cc);
     el.hidden = tmpV.z > 1;
     if (k === "afmf"){ const t = `⇄ ${st.af ? "AF" : "MF"} · focus switch`; if (el.textContent !== t) el.textContent = t; }
+    if (k === "drive"){ const t = "drive: " + DRIVES.find(x => x.id === st.drive).l + " · change"; if (el.textContent !== t) el.textContent = t; }
     if (k === "cap"){ const t = st.cap ? "lens cap on · take off" : "lens cap off · put on"; if (el.textContent !== t) el.textContent = t; }
     el.style.left = ((tmpV.x+1)/2*w) + "px"; el.style.top = ((1-tmpV.y)/2*h) + "px";
   });
@@ -2956,7 +3108,7 @@ function autofocus(anim, done){
   if (!st.af || !L.af) return false;
   evaluating = true; updateCamera(); evaluating = false;
   const P = afPointNdc(); afRay.setFromCamera({x:P.x, y:P.y}, camera);
-  const targets = L.scene === "city" ? [cityG] : L.scene === "show" ? [showG] : L.scene === "still" ? [stillG] : [real.visible ? real : bb, ground];
+  const targets = L.scene === "city" ? [cityG] : L.scene === "show" ? [showG] : L.scene === "still" ? [stillG] : L.scene === "room" ? [roomG] : [real.visible ? real : bb, ground];
   if (L.model) targets.unshift(modelG);
   const hit = afRay.intersectObjects(targets, true).find(h => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return true; });
   const target = hit ? Math.max(0.3, -hit.point.clone().applyMatrix4(camera.matrixWorldInverse).z) : 1000;
@@ -3203,7 +3355,7 @@ function kbCamera(k, e){
   }
   if (k === "r"){ toggleAF(); return true; }
   if (k === "y" && L.key === "show"){ setAfC(!st.afCont); return true; }
-  if (k === "j" && L.key === "show"){ setBurst(!st.burst); return true; }
+  if (k === "j"){ setDrive(nextDrive()); return true; }
   if (k === "," || k === "."){
     const i = LENSES.indexOf(st.lens), l = LENSES[(i + (k === "." ? 1 : LENSES.length - 1)) % LENSES.length];
     mountLens(l); if (st.view === "bag") renderBag(); if (st.lens === l) toast(`Mounted: ${l.name}`); return true;
@@ -3276,7 +3428,7 @@ $("gyroZeroBtn").addEventListener("pointerdown", e => e.stopPropagation());
 $("gyroZeroBtn").addEventListener("click", e => { e.stopPropagation(); gyroZero(); }); // lives outside the eye-only controls, so it shows while walking too
 $("gyroBtn").addEventListener("click", e => { e.stopPropagation(); setGyro(!gyroOn); });
 $("afcBtn").addEventListener("click", e => { e.stopPropagation(); setAfC(!st.afCont); });
-$("driveBtn").addEventListener("click", e => { e.stopPropagation(); setBurst(!st.burst); });
+$("driveBtn").addEventListener("click", e => { e.stopPropagation(); setDrive(st.drive === "single" ? "burst" : st.drive === "burst" ? "t2" : "single"); });
 $("showGo").addEventListener("click", e => { e.stopPropagation(); if (show.phase === "prep") startShow(); else if (show.phase === "done"){ show.models.forEach(m => m.st = null); show.phase = "prep"; show.prepEnd = performance.now() + 10000; updShowBar(performance.now()); } });
 ["tripodBtn","tripodPack"].forEach(id => $(id).addEventListener("pointerdown", e => e.stopPropagation()));
 $("tripodBtn").addEventListener("click", e => { e.stopPropagation(); tripodAction(); });
@@ -3471,7 +3623,7 @@ vf.addEventListener("wheel", e => {
     if (y0 === null) return;
     const dy = Math.max(0, e.clientY - y0);
     sh.style.transform = `translateY(${Math.min(dy, FULL) * 0.45 + 2}px)`;
-    if (!fired && dy >= FULL){ fired = true; sh.classList.add("press"); if (st.burst && L.key === "show") startBurst(); else shoot(); } // pushed all the way down
+    if (!fired && dy >= FULL){ fired = true; sh.classList.add("press"); if (st.drive === "burst") startBurst(); else shoot(); } // pushed all the way down
   });
   ["pointerup","pointercancel"].forEach(ev => sh.addEventListener(ev, release));
   sh.addEventListener("click", e => e.stopPropagation());
@@ -3701,9 +3853,9 @@ function evalCity(shot, add){
 }
 function wbCheck(add, strict){
   const k = wbK(), diff = k - L.temp, a = Math.abs(diff), name = WB_PRESETS[st.wbi].l;
-  const cast = diff < 0 ? "blue" : "orange", hint = L.scene === "city" ? "In sunlight set Daylight." : L.scene === "show" ? "The runway lights are warm, a bit yellow (around 4,000 K). Set Fluorescent (4,000 K)." : L.scene === "still" ? "The studio lights are daylight, a little blue (around 5,800 K). The closest is Cloudy (6,000 K)." : "Outdoors in the sun, set Daylight.";
+  const cast = diff < 0 ? "blue" : "orange", hint = L.scene === "city" ? "In sunlight set Daylight." : L.scene === "show" ? "The runway lights are warm, a bit yellow (around 4,000 K). Set Fluorescent (4,000 K)." : L.scene === "still" ? "The studio lights are daylight, a little blue (around 5,800 K). The closest is Cloudy (6,000 K)." : L.scene === "room" ? "The living room is lit by bulbs (around 3,200 K). Set WB Tungsten." : "Outdoors in the sun, set Daylight.";
   if (WB_PRESETS[st.wbi].id === "auto" && AWB_MISS.has(L.key)){
-    const series = L.key !== "portrait";
+    const series = L.key === "show" || L.key === "still";
     if (Math.abs(awbErr) > 400) add("warn","White",`Auto white balance missed this time: the photo has a ${cast} cast, about ${Math.round(Math.abs(awbErr)/100)*100} K off. ${series ? "In a series every photo then comes out a different colour. " : ""}${hint}`, series ? -0.8 : -0.5);
     else if (series) add("warn","White",`Auto got it right this time, but in a series it sometimes misses and the photos do not match in colour. ${hint}`, -0.3);
     else add("ok","White","Auto white balance got it right this time. It sometimes misses, though; setting it by hand is safer.");
@@ -3714,6 +3866,50 @@ function wbCheck(add, strict){
   else if (a <= 400) add("ok","White",`White balance is right (${name}), the colours are natural.`);
   else if (a <= 1200) add("warn","White",`The colours have a slight ${cast} cast (WB ${name}). ${hint}`, -0.5);
   else add("no","White",`The photo has a strong ${cast} cast, WB is set to ${name}. ${hint} Change WB in view 2 with the WB button and the rear dial.`);
+}
+let groupShot = null; // where you were when the self-timer fired
+function evalGroup(shot, add){
+  const gs = groupShot || {timer:false, shown:false};
+  if (!st.tripod) add("no","Tripod","The camera wasn't on the tripod. Set up the tripod (Tripod button), mount the camera and aim at the family.");
+  else add("ok","Tripod","From the tripod, nothing moved.");
+  if (!gs.timer) add("no","Self-timer","The photo wasn't taken with the self-timer. In view 2 tap the drive label and pick the self-timer (10 s gives you time to get there).");
+  // who is in the frame: head top, both shoulders, and the feet of those sitting
+  const inF = v => v.x > -0.98 && v.x < 0.98 && v.y > -0.98 && v.y < 0.98 && v.z < 1;
+  const P = new THREE.Vector3(), all = room.people.slice(); if (gs.shown) all.push(room.self);
+  const cut = [], xs = [];
+  all.forEach(p => {
+    p.updateMatrixWorld(true);
+    const h = p.userData.head.getWorldPosition(new THREE.Vector3()), sc = p.scale.x;
+    const pts = [h.clone().add(new THREE.Vector3(0, 0.14*sc, 0))];
+    [-1, 1].forEach(sd => pts.push(h.clone().add(new THREE.Vector3(Math.cos(p.rotation.y)*sd*0.26*sc, -0.25*sc, -Math.sin(p.rotation.y)*sd*0.26*sc))));
+    if (p.userData.sit) p.userData.feet.forEach(f => pts.push(f.getWorldPosition(new THREE.Vector3())));
+    const pr = pts.map(v => v.project(camera)); pr.forEach(v => xs.push(v.x));
+    if (!pr.every(inF)) cut.push(p.userData.name);
+  });
+  const youCut = cut.includes("you"), others = cut.filter(n => n !== "you");
+  if (gs.timer){
+    if (!gs.shown) add("no","Photographer","You're missing from the photo. After pressing the shutter, walk away from the camera and stand behind the sofa on the left.");
+    else if (youCut) add("no","Photographer","You're not fully in the photo. Stand behind the sofa on the left, where the camera points, or use a shorter focal length.");
+    else {
+      const d = Math.hypot(gs.x - SELF_SPOT[0], gs.z - SELF_SPOT[1]);
+      if (d < 0.55) add("ok","Photographer","You're standing behind the sofa on the left, the family is complete.");
+      else add("warn","Photographer","You're in the photo, but not in your place. Your place is behind the sofa on the left, next to Dad.", -0.5);
+    }
+  }
+  if (others.length) add("no","Composition",`Someone is cut off: ${others.join(", ")}. Move the tripod back or use a shorter focal length.`);
+  else {
+    const w = (Math.max(...xs) - Math.min(...xs))/2;
+    if (w < 0.45) add("warn","Composition","The family is too small in the frame. Zoom in (longer focal length) or move the tripod closer.", -0.5);
+    else add("ok","Composition","Everyone is fully in the frame.");
+  }
+  // both rows sharp
+  const soft = all.filter(p => { const h = p.userData.head.getWorldPosition(new THREE.Vector3()), d = -h.applyMatrix4(camera.matrixWorldInverse).z; return Math.hypot(cocRef(d), diffRef(N())) > 3.3; }).map(p => p.userData.name);
+  if (!soft.length) add("ok","Sharpness","Everyone is sharp, front and back row.");
+  else add(soft.length > 2 ? "no" : "warn","Sharpness",`Not sharp: ${soft.join(", ")}. Stop down (f/5.6 to f/8) and focus on the front row.`, soft.length > 2 ? 0 : -0.7);
+  // people never stay perfectly still
+  if (T() > 1/40) add("warn","Motion",`At ${SHUTTERS[st.ti].l} s someone will move and be blurred. With people use at least 1/60 s and make up the missing light with ISO.`, -0.5);
+  const tilt = Math.abs((st.tripod ? tripod.roll : st.roll)*180/Math.PI);
+  if (tilt >= 1.5) add("warn","Composition",`The photo is crooked (${tilt.toFixed(1)}°). Level the tripod head.`, -0.3);
 }
 function evalPortrait(shot, add){
   const th = Math.tan(vfovRad()/2);
@@ -3769,6 +3965,7 @@ function lowerIsoTip(shot){
   if (L.key === "show" || shot.id === "freeze" || shot.id === "blur") return "";
   let tMax = st.tripod ? 1/4 : 1/(eqFocal()*1.4);        // longest time that stays sharp (handheld rule, or tripod)
   if (L.key === "portrait") tMax = Math.min(tMax, 1/125); // a person still moves a little
+  if (L.key === "group") tMax = Math.min(tMax, 1/60);      // a whole family never keeps still
   if (T() >= tMax*0.99) return "";
   const need = ISO()*T()/tMax, iso2 = ISOS.find(v => v >= need - 1e-6) || ISO();
   if (iso2 >= ISO()) return "";
@@ -3786,6 +3983,7 @@ function evaluate(motionPx = 0, shotIdx = st.shot){
   if (st.cap){ add("no","Lens cap","The photo is completely black because the lens cap was still on. Take it off in view 2 by tapping it on the front of the lens."); return {checks, passed:false, stars:0, shot}; }
   if (L.key === "show") evalShow(rm, add);
   else if (L.key === "still") evalStill(shot, add);
+  else if (L.key === "group") evalGroup(shot, add);
   else if (L.key === "dof") evalFlowers(motionPx, shotIdx, add);
   else if (L.key === "exp") evalCity(shot, add);
   else evalPortrait(shot, add);
@@ -3891,16 +4089,17 @@ function poseAt(poses, t){
   return Object.assign({}, poses[poses.length-1], {t});
 }
 function applyPose(q){ camPos.set(q.x, q.y, q.z); st.yaw = q.yaw; st.pitch = q.pitch; st.roll = q.roll; if (photoMode) photoMode.t = q.t; }
-function shoot(quiet){
+function shoot(quiet, fromTimer){
+  if (!fromTimer && /^t/.test(st.drive || "")){ if (selfT) cancelSelfTimer(true); else if (st.ready && !busy) startSelfTimer(); return; }
   finishHunt(); // pressing fully mid-hunt takes the focus the camera was heading for
-  const keepFocus = (halfFocused && !st.afCont) || (burst && burst.frames.length && !st.afCont); // AF-S holds the focus it found
+  const keepFocus = !!fromTimer || (halfFocused && !st.afCont) || (burst && burst.frames.length && !st.afCont); // AF-S holds the focus it found
   if (!keepFocus && autofocus()) click(0);
   setLoupe(false);
   if (!st.ready || busy) return;
   busy = true;
   camPress(true);
   const now = performance.now(), dur = T()*1000;
-  exposing = {t0:now, T:dur, poses:[poseNow(now)], quiet:!!quiet};
+  exposing = {t0:now, T:dur, poses:[poseNow(now)], quiet:!!quiet, timer:!!fromTimer};
   click(0); $("flash").classList.add("on");
   if (dur < 20) finishExposure(now + dur);
 }
@@ -3914,6 +4113,12 @@ function finishExposure(tEnd){
   setRes(photoRenderW(K));
   // micro-tremor of the hands, on top of the real movement recorded during the exposure
   awbErr = rollAwb(); // the auto white balance measures this frame on its own
+  groupShot = null;
+  if (L.key === "group" && room.self){ // you are in the picture if you left the camera on the tripod and walked off
+    const sp = ex.poses[ex.poses.length - 1], shown = st.tripod && Math.hypot(sp.x - tripod.x, sp.z - tripod.z) > 0.8;
+    room.self.visible = shown; room.self.position.set(sp.x, 0, sp.z); room.self.rotation.y = Math.atan2(tripod.x - sp.x, tripod.z - sp.z);
+    groupShot = {timer:ex.timer, shown, x:sp.x, z:sp.z};
+  }
   const a = Math.random()*Math.PI*2, len = shakeRef()*0.8*W/REF_W;
   photoMode = {blur:new THREE.Vector2(Math.cos(a)*len/W, Math.sin(a)*len/H), seed:Math.random()*100, t:ex.t0};
   renderer.setRenderTarget(rtAcc); renderer.setClearColor(0x000000, 1); renderer.clear();
@@ -3952,7 +4157,7 @@ function finishExposure(tEnd){
   const res = results.find(Boolean) || {stars:0, shot:L.shots[0]};
   applyPose(saved); st.fiView = savedFi;
   if (ex.T >= 100) click(0);
-  storePhoto(out, results); awbErr = 0;
+  storePhoto(out, results); awbErr = 0; if (room.self) room.self.visible = false;
   if (ex.quiet && burst){ burst.frames.push(1); setTimeout(() => { $("flash").classList.remove("on"); camPress(false); }, 30); busy = false; return; }
   setTimeout(() => {
     $("flash").classList.remove("on"); camPress(false);
@@ -3961,7 +4166,7 @@ function finishExposure(tEnd){
   }, 120);
 }
 window.addEventListener("keydown", e => {
-  if (e.code === "Space" && $("result").hidden && $("intro").hidden && !e.target.closest?.("button")){ e.preventDefault(); if (e.repeat) return; if (st.view === "eye" || st.view === "set"){ spaceHeld = true; if (st.burst && L.key === "show") startBurst(); else shoot(); } else toast("Raise the camera to your eye first (3)."); }
+  if (e.code === "Space" && $("result").hidden && $("intro").hidden && !e.target.closest?.("button")){ e.preventDefault(); if (e.repeat) return; if (st.view === "eye" || st.view === "set"){ spaceHeld = true; if (st.drive === "burst") startBurst(); else shoot(); } else toast("Raise the camera to your eye first (3)."); }
 });
 
 let card = [], subm = [], sel = [], photoSeq = 0; // sel: chosen photo per item before handing in everything (batch levels) // memory card and handed-in photos
@@ -4026,6 +4231,17 @@ const NOTES_LEVEL = {
       <li>Make sure no other flower grows out of its head.</li>
     </ul>
 `}],
+  group: [{t:"Tasks · Family group", h:`
+    <p class="d">Nobody may be missing from a family photo, not even the one taking it.</p>
+    <ul>
+      <li><b>Lens</b>: with the 50 mm not everyone fits. Take the 24–70 mm or 18–55 mm zoom from the bag and go wide.</li>
+      <li><b>Tripod</b>: set it up far enough from the sofa for the whole family to fit, and mount the camera.</li>
+      <li><b>Framing</b>: in the viewfinder leave room for yourself on the left behind the sofa. Don't cut off anyone's head or feet.</li>
+      <li><b>Aperture f/5.6 to f/8</b>: two rows of people, both must be sharp. Focus on the front row.</li>
+      <li><b>Shutter at least 1/60 s</b>, people move. The living room is dim, help yourself with ISO.</li>
+      <li><b>WB Tungsten</b>: the living room has warm bulbs (~3,200 K).</li>
+      <li><b>Self-timer</b>: view 2, the <b>drive</b> label → self-timer 10 s. Press the shutter, walk round the sofa on the left and stand behind it on the left. The camera beeps and blinks, then fires.</li>
+    </ul>`}],
   portrait: [{t:"Tasks · Portrait and focal length", h:`
     <p class="d">Perspective (the shape of the face) is set by <span class="hl">distance</span>, not focal length. Focal length only decides how much fits in the frame.</p>
     <p><b>1 · Extreme: wide lens</b></p>
@@ -4090,7 +4306,7 @@ NOTES_LEVEL.show = [{t:"Tasks · Fashion show", h:`
       <li>Mount the <b>70–200 mm</b>. A short lens = small figures and the whole hall in frame.</li>
       <li>Camera <b>vertical</b> (▯ / O). The figure is tall and narrow.</li>
       <li><b>AF-C</b>: the model walks towards you, the distance changes all the time. Keep the shutter half-pressed and the camera keeps focusing.</li>
-      <li><b>Burst</b>: hold the shutter and the camera fires ~8 frames a second. Pick the best on the card.</li>
+      <li><b>Burst</b>: hold the shutter and the camera fires 3 frames a second. Pick the best on the card.</li>
     </ul>
     <p><b>Every photo</b></p>
     <ul>
@@ -4115,6 +4331,7 @@ const NOTES_GENERAL = [
       <li><b>Rear dial</b> (under your thumb, at the back) → <span class="hl">shutter</span>. Works in M and S, in P it shifts the combination.</li>
       <li><b>ISO</b> (button on top): tap it, it lights up, and the <b>rear dial</b> changes ISO. Tap again or wait 8 s = done.</li>
       <li><b>WB</b>: like ISO, the rear dial picks the white balance (AUTO, Daylight, Cloudy…).</li>
+      <li><b>Drive</b>: the label by the camera switches single shot, burst (3 frames a second) and self-timer 2, 5 and 10 s.</li>
       <li><b>±</b> exposure compensation: in P, S, A the rear dial in 1/3 EV steps. Does nothing in M.</li>
       <li><b>Shutter button</b>: a tap in view 2 takes a photo.</li>
     </ul>
@@ -4532,13 +4749,15 @@ function setLevel(i){
   card = []; subm = []; sel = []; updCardCount(); if (typeof closeGallery === "function") closeGallery(); camS.play = null;
   if (L.scene === "show") buildShow();
   if (L.scene === "still") buildStudio();
+  if (L.scene === "room") buildRoom();
+  if (selfT) cancelSelfTimer();
   vf.classList.toggle("lv-still", L.key === "still"); if (studio.panel) setStudioPanel(false);
   show.phase = "wait"; show.models.forEach(m => { m.g.visible = false; m.st = null; }); burst = null;
   vf.classList.toggle("lv-show", L.key === "show"); updShowBar(performance.now()); updTripodUI(true);
   best = L.shots.map(sh => +store.get(`hl-${L.store}-${sh.id}`) || 0); bestImg = [];
   for (const k in capByLens) delete capByLens[k];
   st.evc = 0; st.pshift = 0; st.mode = "M"; if (!L.af) st.af = false;
-  setCap(true); st.wbi = WB_PRESETS.findIndex(w => w.id === L.start.WB);
+  setCap(true); st.wbi = WB_PRESETS.findIndex(w => w.id === L.start.WB); setDrive("single", true);
   if (L.key === "show" || L.key === "still") setTimeout(() => { if (L.key === "show" || L.key === "still") toast("Watch the white balance: AUTO sometimes misses, and then the colours in a series do not match. Set the white balance by hand (view 2, WB)."); }, 4000);
   st.ni = APERTURES.indexOf(L.start.N); st.ti = SHUTTERS.findIndex(x => x.l === L.start.T); st.ii = ISOS.indexOf(L.start.ISO); st.focus = L.start.D;
   applyStyle(style);
@@ -4590,7 +4809,7 @@ applyStyle(style);
 refresh();
 camPos.set(0, 1.62, 7.5); st.pitch = -0.05; st.view = "walk"; vf.dataset.view = "walk"; $("camHelp").textContent = "";
 requestAnimationFrame(loop);
-window.__hl = {st, camPos, risk, tripod, tripodAction, autofocus, card:()=>card, wbK, isHunting:()=>!!hunt, cocRef, diffRef, studio, evalStill, camera:()=>camera, updateCamera, applyStyle, refresh, setView, setLevel, setCap, setMode, mountLens:id => mountLens(LENSES.find(l => l.id === id)), expOffset, skip(){ $("intro").hidden = true; $("levels").hidden = true; setCap(false); arriveT = 0; camPos.set(0,0.55,0); st.pitch = -0.2; st.ready = true; $("arrive").style.opacity = 0; setCrouch(true); setView("eye"); }};
+window.__hl = {st, camPos, setDrive, room, LENSES:()=>LENSES, risk, tripod, tripodAction, autofocus, card:()=>card, wbK, isHunting:()=>!!hunt, cocRef, diffRef, studio, evalStill, camera:()=>camera, updateCamera, applyStyle, refresh, setView, setLevel, setCap, setMode, mountLens:id => mountLens(LENSES.find(l => l.id === id)), expOffset, skip(){ $("intro").hidden = true; $("levels").hidden = true; setCap(false); arriveT = 0; camPos.set(0,0.55,0); st.pitch = -0.2; st.ready = true; $("arrive").style.opacity = 0; setCrouch(true); setView("eye"); }};
 })();
 </script>
 

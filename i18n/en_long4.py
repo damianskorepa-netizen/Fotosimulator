@@ -80,3 +80,14 @@ L[580] = '''
     </ul>
     <p class="d">Keys: WASD/arrows walk, Q/W aperture, A/S shutter, F/G focus, Z/X zoom, space shutter. ? shows all keys.</p>
 '''
+L[600] = '''
+    <p class="d">Nobody may be missing from a family photo, not even the one taking it.</p>
+    <ul>
+      <li><b>Lens</b>: with the 50 mm not everyone fits. Take the 24–70 mm or 18–55 mm zoom from the bag and go wide.</li>
+      <li><b>Tripod</b>: set it up far enough from the sofa for the whole family to fit, and mount the camera.</li>
+      <li><b>Framing</b>: in the viewfinder leave room for yourself on the left behind the sofa. Don't cut off anyone's head or feet.</li>
+      <li><b>Aperture f/5.6 to f/8</b>: two rows of people, both must be sharp. Focus on the front row.</li>
+      <li><b>Shutter at least 1/60 s</b>, people move. The living room is dim, help yourself with ISO.</li>
+      <li><b>WB Tungsten</b>: the living room has warm bulbs (~3,200 K).</li>
+      <li><b>Self-timer</b>: view 2, the <b>drive</b> label → self-timer 10 s. Press the shutter, walk round the sofa on the left and stand behind it on the left. The camera beeps and blinks, then fires.</li>
+    </ul>'''

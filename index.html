@@ -1001,12 +1001,17 @@ const LEVELS = [
            {id:"soft", name:"Měkké světlo", short:"Softbox blízko, jemné přechody"},
            {id:"side", name:"Boční světlo a deska", short:"Světlo z boku, stín projasněný odraznou deskou"},
            {id:"rim", name:"Protisvětlo", short:"Světlo za lahví, černé pozadí"}],
-    spawn:{from:[0,1.62,2.2], to:[0,1.45,0.2], yaw:0, pitch:-0.18}, arrive:"Rozsvěcuješ ateliér…" }
+    spawn:{from:[0,1.62,2.2], to:[0,1.45,0.2], yaw:0, pitch:-0.18}, arrive:"Rozsvěcuješ ateliér…" },
+  { key:"group", store:"l6", af:true, scene:"room", sceneEV:7, temp:3200, bgDist:1.5, start:{N:4, T:"1/60", ISO:400, D:2, WB:"auto"},
+    title:"Rodinná skupinovka", place:"Obývák", eyebrow:"Level 6 · Rodinná skupinovka", h2:"Fotograf musí být na fotce taky",
+    story:"Rodina se sešla v obýváku: čtyři sedí na gauči, tři stojí za ním. Chybíš jen ty. Dej foťák na stativ, namiř ho na rodinu, nastav samospoušť a běž si stoupnout za gauč na levou stranu. Na fotce musí být všech osm lidí celých a ostrých.",
+    shots:[{id:"family", name:"Rodinná fotka", short:"Všech 8 i s tebou, ze stativu na samospoušť, všichni ostří"}],
+    spawn:{from:[0,1.62,3.6], to:[0,1.62,2.0], yaw:0, pitch:-0.08}, arrive:"Rodina se usazuje na gauči…" }
 ];
 let L = LEVELS[0];
 const WB_PRESETS = [{id:"auto", l:"AUTO", k:0}, {id:"sun", l:"Denní světlo", k:5200}, {id:"cloud", l:"Zataženo", k:6000}, {id:"shade", l:"Stín", k:7000}, {id:"tung", l:"Žárovka", k:3200}, {id:"fluo", l:"Zářivka", k:4000}, {id:"k10000", l:"10 000 K", k:10000}];
 let awbErr = 0; // how far the automatic white balance missed on the frame being taken
-const AWB_MISS = new Set(["portrait","show","still"]); // where the automatic WB sometimes misses (not in the aperture or motion lessons)
+const AWB_MISS = new Set(["portrait","show","still","group"]); // where the automatic WB sometimes misses (not in the aperture or motion lessons)
 const wbK = () => WB_PRESETS[st.wbi].k || Math.round(L.temp*0.98 + awbErr);
 function rollAwb(){ // most frames it is close, about one in three it is visibly off
   if (WB_PRESETS[st.wbi].id !== "auto" || !AWB_MISS.has(L.key)) return 0;
@@ -1024,6 +1029,7 @@ function kelvinRGB(T){
 function wbGains(){ const a = kelvinRGB(L.temp), w = kelvinRGB(wbK()); const g = [a[0]/w[0], a[1]/w[1], a[2]/w[2]]; return g.map(v => v/g[1]); }
 
 const st = {
+  drive:"single", burst:false,
   body: BODIES[0], // every game starts on APS-C; switching to full frame is the player's call
   lens: LENSES.find(l => l.id === store.get("hl-lens")) || LENSES[0],
   ni: APERTURES.indexOf(L.start.N),
@@ -1302,6 +1308,104 @@ bb.frustumCulled = false;
 bbItems.forEach(([x,z,w,h,c],i) => { dummy.position.set(x,0,z); dummy.rotation.set(0,0,0); dummy.scale.set(w,h,1); dummy.updateMatrix(); bb.setMatrixAt(i, dummy.matrix); cellAttr.setX(i, c); });
 scene.add(bb); pickables.push(bb);
 
+/* ===================== Level 6: family group in the living room ===================== */
+const roomG = new THREE.Group(); roomG.visible = false; scene.add(roomG); pickables.push(roomG);
+const room = {built:false, people:[], self:null};
+const SOFA = {x0:-1.55, x1:1.55, z0:-3.0, z1:-1.85}, SELF_SPOT = [-1.0, -3.3];
+function makePerson(o){ // a little nicer than the street people: rounded limbs, knees, a face
+  const lm = c => new THREE.MeshLambertMaterial({color:C(c)});
+  const skin = lm(o.skin), shirt = lm(o.shirt), pants = lm(o.pants), hairM = lm(o.hair), shoe = lm(0x1b1b1d), dark = new THREE.MeshBasicMaterial({color:0x1a1210});
+  const cyl = (rt, rb, h, m, seg = 14) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
+  const sph = (r, m, a = 16, b = 12) => new THREE.Mesh(new THREE.SphereGeometry(r, a, b), m);
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const legs = [-0.09, 0.09].map(x => {
+    const hip = new THREE.Group(); hip.position.set(x, 0.92, 0); body.add(hip);
+    const th = cyl(0.078, 0.062, 0.46, o.skirt ? skin : pants); th.position.y = -0.23; hip.add(th);
+    const knee = new THREE.Group(); knee.position.y = -0.46; hip.add(knee);
+    knee.add(sph(0.062, o.skirt ? skin : pants, 10, 8));
+    const sh = cyl(0.058, 0.045, 0.42, o.skirt ? skin : pants); sh.position.y = -0.21; knee.add(sh);
+    const ft = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.07, 0.24), shoe); ft.position.set(0, -0.44, 0.05); knee.add(ft);
+    return {hip, knee, ft};
+  });
+  const hips = cyl(0.155, 0.165, 0.16, pants); hips.position.y = 0.92; hips.scale.z = 0.72; body.add(hips);
+  const torso = cyl(0.175, 0.15, 0.52, shirt); torso.position.y = 1.22; torso.scale.z = 0.66; body.add(torso);
+  const sho = sph(0.18, shirt); sho.scale.set(1.08, 0.42, 0.68); sho.position.y = 1.46; body.add(sho);
+  if (o.skirt){ const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.27, 0.5, 18, 1, true), pants); sk.material.side = THREE.DoubleSide; sk.position.y = 0.72; body.add(sk); o.skirtM = sk; }
+  const arms = [-1, 1].map(sd => {
+    const sh = new THREE.Group(); sh.position.set(sd*0.205, 1.45, 0); body.add(sh);
+    const up = cyl(0.052, 0.045, 0.3, shirt); up.position.y = -0.15; sh.add(up);
+    const el = new THREE.Group(); el.position.y = -0.3; sh.add(el);
+    const fo = cyl(0.043, 0.036, 0.27, skin); fo.position.y = -0.135; el.add(fo);
+    const hd = sph(0.045, skin, 10, 8); hd.position.y = -0.29; el.add(hd);
+    sh.rotation.z = sd*0.08; return {sh, el};
+  });
+  const neck = cyl(0.048, 0.054, 0.1, skin); neck.position.y = 1.56; body.add(neck);
+  const head = sph(0.105, skin); head.position.y = 1.68; head.scale.set(0.92, 1.1, 0.98); body.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.112, 16, 10, 0, Math.PI*2, 0, Math.PI*(o.bald ? 0.32 : 0.56)), hairM); hair.position.set(0, 1.695, -0.015); hair.scale.set(0.95, 1.1, 1.02); hair.rotation.x = -0.45; body.add(hair); // tipped back to show the face
+  if (o.long){ const bk = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.32, 0.07), hairM); bk.position.set(0, 1.57, -0.075); body.add(bk); }
+  [-0.035, 0.035].forEach(x => { const e = sph(0.012, dark, 8, 6); e.position.set(x, 1.7, 0.097); body.add(e); });
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.008, 0.01), new THREE.MeshBasicMaterial({color:0x7a3a30})); mouth.position.set(0, 1.635, 0.1); body.add(mouth);
+  if (o.sit){ // sitting: thighs forward, shins down, hands on the lap
+    legs.forEach(l => { l.hip.rotation.x = -Math.PI/2; l.knee.rotation.x = Math.PI/2; });
+    arms.forEach(a => { a.sh.rotation.x = -0.35; a.el.rotation.x = -1.05; });
+    if (o.skirtM){ o.skirtM.rotation.x = -1.2; o.skirtM.position.set(0, 0.86, 0.2); o.skirtM.scale.set(1, 0.9, 0.6); }
+    body.position.y = 0.5*1.78/o.h - 0.92;   // hips on the cushion whatever the size
+  } else if (o.hug){ arms[o.hug > 0 ? 1 : 0].sh.rotation.z = o.hug*1.1; }
+  g.scale.setScalar(o.h/1.78);
+  g.userData = {name:o.name, head, feet:legs.map(l => l.ft), sit:!!o.sit};
+  return g;
+}
+function buildRoom(){
+  if (room.built) return; room.built = true;
+  const lm = (c, map) => new THREE.MeshLambertMaterial({color:C(c), map: map || null});
+  const wood = cnv(256, 256, g => { g.fillStyle = "#8a5a36"; g.fillRect(0,0,256,256); for (let i=0;i<16;i++){ g.fillStyle = `hsl(25,${35+Math.random()*15}%,${28+Math.random()*12}%)`; g.fillRect(0, i*16, 256, 15); g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(((i*97)%256), i*16, 2, 16); }
+    for (let k=0;k<300;k++){ g.fillStyle = "rgba(60,30,10,.12)"; g.fillRect(Math.random()*256, Math.random()*256, 20 + Math.random()*40, 1); } });
+  wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(4, 5);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 8), lm(0xffffff, wood)); floor.rotation.x = -Math.PI/2; floor.position.set(0, 0, 0.2); roomG.add(floor);
+  const paper = cnv(128, 128, g => { g.fillStyle = "#d9c9a8"; g.fillRect(0,0,128,128); g.fillStyle = "rgba(150,110,70,.16)"; for (let x=0;x<128;x+=16) g.fillRect(x, 0, 5, 128); });
+  paper.wrapS = paper.wrapT = THREE.RepeatWrapping; paper.repeat.set(6, 2);
+  const wallM = lm(0xffffff, paper), sideM = lm(0xd4c6a8);
+  const wall = (w, x, z, ry, m) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.7), m); p.position.set(x, 1.35, z); p.rotation.y = ry; roomG.add(p); };
+  wall(7.4, 0, -3.8, 0, wallM); wall(8, -3.7, 0.2, Math.PI/2, sideM); wall(8, 3.7, 0.2, -Math.PI/2, sideM); wall(7.4, 0, 4.2, Math.PI, sideM);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 8), new THREE.MeshBasicMaterial({color:C(0x8a857c)})); ceil.rotation.x = Math.PI/2; ceil.position.set(0, 2.7, 0.2); roomG.add(ceil);
+  const skirting = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.1, 0.02), lm(0xf3efe8)); skirting.position.set(0, 0.05, -3.79); roomG.add(skirting);
+  // sofa
+  const fab = lm(0x3f6f73), fab2 = lm(0x4a7e82);
+  const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); roomG.add(b); return b; };
+  box(2.9, 0.3, 0.85, fab, 0, 0.2, -2.575); box(2.9, 0.62, 0.24, fab, 0, 0.62, -2.9);
+  [-1, 0, 1].forEach(i => { box(0.84, 0.13, 0.6, fab2, i*0.86, 0.41, -2.47); box(0.84, 0.42, 0.14, fab2, i*0.86, 0.72, -2.74); });
+  [-1, 1].forEach(sd => box(0.2, 0.62, 1.0, fab, sd*1.45, 0.36, -2.5));
+  [-1.3, 1.3].forEach(x => [-2.08, -2.92].forEach(z => box(0.05, 0.06, 0.05, lm(0x2a1d14), x, 0.03, z)));
+  // rug, coffee table off to the side, floor lamp, plant, shelf, pictures, window
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.0), lm(0x9b4a3a)); rug.rotation.x = -Math.PI/2; rug.position.set(0, 0.004, -1.3); roomG.add(rug);
+  const rug2 = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.7), lm(0xc98a5a)); rug2.rotation.x = -Math.PI/2; rug2.position.set(0, 0.006, -1.3); roomG.add(rug2);
+  box(0.9, 0.04, 0.55, lm(0x6b4630), 2.35, 0.45, -1.4); [[-0.4,-0.22],[0.4,-0.22],[-0.4,0.22],[0.4,0.22]].forEach(([dx,dz]) => box(0.04, 0.44, 0.04, lm(0x4a2f20), 2.35 + dx, 0.22, -1.4 + dz));
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.55, 8), lm(0x222222)); pole.position.set(-2.35, 0.78, -3.3); roomG.add(pole);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.3, 18, 1, true), new THREE.MeshBasicMaterial({color:0xffe2b0, side:THREE.DoubleSide})); shade.position.set(-2.35, 1.6, -3.3); roomG.add(shade);
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.35, 14), lm(0xb8735a)); pot.position.set(2.55, 0.18, -3.35); roomG.add(pot);
+  for (let i=0;i<9;i++){ const lf = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), lm(i%2 ? 0x3e6e35 : 0x4d8040)); lf.scale.set(0.6, 1.4, 0.35); lf.position.set(2.55 + Math.cos(i*0.7)*0.18, 0.62 + (i%3)*0.18, -3.35 + Math.sin(i*0.7)*0.18); lf.rotation.z = Math.cos(i)*0.5; roomG.add(lf); }
+  box(0.35, 1.9, 1.4, lm(0x5a3d2a), 3.5, 0.95, -0.6);
+  for (let r=0;r<4;r++) for (let b=0;b<7;b++){ const c = [0x8a2f2f,0x2f4f7a,0xd9a441,0x3d6b4a,0x6b4f8a,0xcfc6b5][(r*7+b)%6]; box(0.2, 0.26 + (b%3)*0.03, 0.12, lm(c), 3.38, 0.32 + r*0.46, -1.15 + b*0.16); }
+  const frame = (x, y, w, h, c) => { box(w + 0.08, h + 0.08, 0.03, lm(0x3a2a1c), x, y, -3.78); box(w, h, 0.035, lm(c), x, y, -3.77); };
+  frame(-0.75, 1.85, 0.6, 0.42, 0x6f8fa8); frame(0.25, 1.9, 0.42, 0.55, 0xc9a66b); frame(1.05, 1.8, 0.5, 0.36, 0x9a6b55);
+  box(1.1, 1.2, 0.02, new THREE.MeshBasicMaterial({color:0x1f2a3a}), -2.7, 1.55, -3.785); box(0.5, 1.4, 0.04, lm(0xa8433a), -3.3, 1.5, -3.76); box(0.5, 1.4, 0.04, lm(0xa8433a), -2.1, 1.5, -3.76);
+  // lights: white here, the warm colour comes from the white balance (light temperature 3 200 K)
+  const key = new THREE.DirectionalLight(0xffffff, 0.75); key.position.set(-1.6, 2.6, 1.8); key.target.position.set(0, 0.9, -2.8); roomG.add(key, key.target);
+  const bulb = new THREE.PointLight(0xffffff, 0.55, 9); bulb.position.set(0.3, 2.55, -1.2); roomG.add(bulb);
+  // the family: four on the sofa, three behind it; the empty place behind on the left is yours
+  const fam = [
+    {name:"babička", h:1.62, sit:true, x:-0.88, z:-2.6, shirt:0x8a4f6b, pants:0x4b3f5a, skin:0xf0cdb0, hair:0xcfcac2, skirt:true},
+    {name:"děda", h:1.76, sit:true, x:-0.3, z:-2.6, shirt:0x6b7f5a, pants:0x3c3c3c, skin:0xe8c0a0, hair:0xbab5ad, bald:true},
+    {name:"Anička", h:1.22, sit:true, x:0.3, z:-2.45, shirt:0xe0a030, pants:0x3d5a80, skin:0xf2d2bc, hair:0x8a5a2b, long:true},
+    {name:"máma", h:1.68, sit:true, x:0.88, z:-2.6, shirt:0xc76b3b, pants:0x2b2f3a, skin:0xe0b494, hair:0x3a2618, long:true},
+    {name:"táta", h:1.84, x:-0.28, z:-3.3, shirt:0x3d5a80, pants:0x2b2f3a, skin:0xe0b494, hair:0x2a1d14},
+    {name:"teta", h:1.7, x:0.42, z:-3.3, shirt:0x9c2f2f, pants:0x333333, skin:0xc99a74, hair:0x111111, long:true},
+    {name:"strejda", h:1.8, x:1.12, z:-3.3, shirt:0x2f6f4f, pants:0x4b5a6b, skin:0xe8c0a0, hair:0x6b4a2b}
+  ];
+  fam.forEach(f => { const p = makePerson(f); p.position.set(f.x, 0, f.z); roomG.add(p); room.people.push(p); });
+  room.self = makePerson({name:"ty", h:1.78, shirt:0x26292e, pants:0x1e2024, skin:0xe0b494, hair:0x2a1d14});
+  room.self.visible = false; roomG.add(room.self);
+}
 /* ===================== Level 2: city street ===================== */
 const cityG = new THREE.Group(); cityG.visible = false; scene.add(cityG);
 const walkers = [];
@@ -1664,12 +1768,45 @@ window.addEventListener("deviceorientation", e => {
 /* drive & focus modes for the runway: AF-C keeps tracking while the shutter is half-pressed; series shoots while held */
 let halfHeld = false, halfFocused = false, spaceHeld = false, burst = null, lastAfc = 0;
 function setAfC(on){ st.afCont = on; const b = $("afcBtn"); if (b){ b.textContent = on ? "AF-C" : "AF-S"; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); } toast(on ? "AF-C: dokud držíš spoušť namáčknutou, foťák ostří pořád znovu." : "AF-S: zaostří jednou při namáčknutí a drží."); }
+const DRIVES = [{id:"single", l:"1 snímek"}, {id:"burst", l:"série 3/s"}, {id:"t2", l:"samospoušť 2 s"}, {id:"t5", l:"samospoušť 5 s"}, {id:"t10", l:"samospoušť 10 s"}];
+const DRIVE_TIP = {single:"Jednotlivé snímky: jedno zmáčknutí, jedna fotka.", burst:"Sériové snímání: dokud držíš spoušť, fotí 3 snímky za sekundu. S AF-C ideální na pohyb, třeba modelky na molu.",
+  t2:"Samospoušť 2 s: foťák cvakne 2 s po zmáčknutí. Spoušť se nedotkneš, takže se nic neroztřese.", t5:"Samospoušť 5 s.", t10:"Samospoušť 10 s: dost času doběhnout a postavit se do záběru."};
+function setDrive(d, quiet){
+  st.drive = d; st.burst = d === "burst"; if (selfT) cancelSelfTimer();
+  const b = $("driveBtn"); if (b){ b.textContent = d === "single" ? "1 snímek" : d === "burst" ? "Série" : "⏱ " + d.slice(1) + " s"; b.classList.toggle("on", d !== "single"); b.setAttribute("aria-pressed", d !== "single"); }
+  if (!quiet) toast(DRIVE_TIP[d]); requestCam(); refresh();
+}
+const nextDrive = () => DRIVES[(DRIVES.findIndex(x => x.id === st.drive) + 1) % DRIVES.length].id;
+/* self-timer: counts down with beeps and a blinking red lamp on the front of the camera */
+let selfT = null;
+function beep(f, len = 0.07){
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.12, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + len);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + len + 0.02);
+  } catch(e){}
+}
+const setLed = on => { if (tripod.led) tripod.led.visible = on; };
+function startSelfTimer(){
+  const sec = +st.drive.slice(1);
+  if (st.af && L.af) autofocus();                       // it focuses when you press, like a real camera
+  selfT = {end: performance.now() + sec*1000, last: sec + 1};
+  beep(1200); toast(`Samospoušť: ${sec} s. Běž se postavit!`);
+}
+function cancelSelfTimer(say){ selfT = null; setLed(false); if (say) toast("Samospoušť zrušená."); }
+function selfTick(now){
+  if (!selfT) return;
+  const left = (selfT.end - now)/1000, s = Math.ceil(left);
+  if (s < selfT.last && s > 0){ selfT.last = s; beep(left < 2.05 ? 1900 : 1300); toast(`Samospoušť: ${s} s`); }
+  setLed(left < 2 ? now % 250 < 125 : now % 1000 < 500);
+  if (left <= 0){ selfT = null; setLed(false); shoot(false, true); }
+}
 function setBurst(on){ st.burst = on; const b = $("driveBtn"); if (b){ b.textContent = on ? "Série" : "1 snímek"; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); } toast(on ? "Sériové snímání: dokud držíš spoušť, fotí asi 8 snímků za sekundu." : "Jednotlivé snímky."); }
 function startBurst(){ burst = {frames:[], last:0}; }
 function burstTick(now){
   if (!burst) return;
   if (!(halfHeld || spaceHeld)){ endBurst(); return; }
-  if (!busy && !exposing && now - burst.last >= 125){ burst.last = now; shoot(true); }
+  if (!busy && !exposing && now - burst.last >= 333){ burst.last = now; shoot(true); }
 }
 function endBurst(){
   const b = burst; burst = null; if (!b || !b.frames.length) return;
@@ -2091,9 +2228,9 @@ function updateGroupVis(){
   real.visible = meadow && !S.bb; bb.visible = meadow && S.bb; ground.visible = meadow;
   cityG.visible = L.scene === "city"; modelG.visible = !!L.model;
   if (L.scene === "city"){ scene.fog.near = 60; scene.fog.far = 320; }
-  const hall = L.scene === "show" || L.scene === "still"; // indoor: dark room, lamps do the work
-  showG.visible = L.scene === "show"; stillG.visible = L.scene === "still"; sky.visible = !hall; scene.background = hall ? C(L.scene === "still" ? 0x141416 : 0x060608) : null;
-  hemi.intensity = L.scene === "show" ? 0.2 : L.scene === "still" ? 0.07/studioPower() : 0.95; sun.intensity = L.scene === "show" ? 0.22 : L.scene === "still" ? 0 : 1.5;
+  const hall = L.scene === "show" || L.scene === "still" || L.scene === "room"; // indoor: dark room, lamps do the work
+  showG.visible = L.scene === "show"; stillG.visible = L.scene === "still"; roomG.visible = L.scene === "room"; sky.visible = !hall; scene.background = hall ? C(L.scene === "still" ? 0x141416 : 0x060608) : null;
+  hemi.intensity = L.scene === "show" ? 0.2 : L.scene === "still" ? 0.07/studioPower() : L.scene === "room" ? 0.55 : 0.95; sun.intensity = L.scene === "show" ? 0.22 : L.scene === "still" || L.scene === "room" ? 0 : 1.5;
   if (hall){ scene.fog.color.set(0x060608); scene.fog.near = 30; scene.fog.far = 90; } else scene.fog.color.copy(FOG);
 }
 function applyStyle(s){
@@ -2143,7 +2280,9 @@ function updateCamera(){
   if (tripod.cam && !risk.ev) tripod.cam.visible = onTp && !atEye;      // the camera sits on the tripod head; hidden when we look through it
   if (onTp && atEye) camera.position.set(tripod.x, tripod.h, tripod.z); // the picture is taken from the tripod head
   if (roll && atEye && !onTp){ camera.position.x += Math.cos(st.yaw)*Math.sin(-roll)*0.28; camera.position.z += -Math.sin(st.yaw)*Math.sin(-roll)*0.28; camera.position.y -= (1 - Math.cos(roll))*0.28; }
-  camera.rotation.set(st.pitch + w.p, st.yaw + w.y, roll + w.r + (atEye && st.vertical ? Math.PI/2 : 0));
+  const away = onTp && atEye && !atTripod(); // a picture taken while you are away (self-timer) looks where the tripod head points
+  if (away) camera.rotation.set(tripod.pitch, tripod.yaw, tripod.roll + (st.vertical ? Math.PI/2 : 0));
+  else camera.rotation.set(st.pitch + w.p, st.yaw + w.y, roll + w.r + (atEye && st.vertical ? Math.PI/2 : 0));
   if (st.view === "eye") updateHorizon(roll + w.r + (st.vertical ? Math.PI/2 : 0));
   camera.updateMatrixWorld();
 }
@@ -2197,6 +2336,16 @@ const accMat = new THREE.ShaderMaterial({
 });
 function pushOut(cx, cz, rad){ const d = Math.hypot(camPos.x - cx, camPos.z - cz); if (d < rad && d > 1e-6){ camPos.x = cx + (camPos.x-cx)*rad/d; camPos.z = cz + (camPos.z-cz)*rad/d; } }
 function clampWalk(){
+  if (L.scene === "room"){
+    camPos.x = Math.max(-3.3, Math.min(3.1, camPos.x)); camPos.z = Math.max(-3.5, Math.min(3.8, camPos.z));
+    const m = 0.28, S = SOFA; // you walk around the sofa, not through it
+    if (camPos.x > S.x0 - m && camPos.x < S.x1 + m && camPos.z > S.z0 - m && camPos.z < S.z1 + m){
+      const d = [camPos.x - (S.x0 - m), (S.x1 + m) - camPos.x, camPos.z - (S.z0 - m), (S.z1 + m) - camPos.z], k = d.indexOf(Math.min(...d));
+      if (k === 0) camPos.x = S.x0 - m; else if (k === 1) camPos.x = S.x1 + m; else if (k === 2) camPos.z = S.z0 - m; else camPos.z = S.z1 + m;
+    }
+    for (const p of room.people){ if (p.userData.sit) continue; const dx = camPos.x - p.position.x, dz = camPos.z - p.position.z, r = Math.hypot(dx, dz); if (r < 0.4 && r > 0){ camPos.x = p.position.x + dx/r*0.4; camPos.z = p.position.z + dz/r*0.4; } }
+    return;
+  }
   if (L.scene === "still"){ camPos.x = Math.max(-3.5, Math.min(3.5, camPos.x)); camPos.z = Math.max(-1.3, Math.min(3.5, camPos.z)); return; }
   if (L.scene === "show"){ camPos.x = Math.max(-4.5, Math.min(4.5, camPos.x)); camPos.z = Math.max(2.4, Math.min(5.5, camPos.z)); return; } // pit ~6 m from the runway end: a full figure fits at 70 mm
   if (L.scene === "city"){ camPos.x = Math.max(-30, Math.min(30, camPos.x)); camPos.z = Math.max(-11.6, Math.min(9, camPos.z)); return; }
@@ -2233,6 +2382,7 @@ function buildTripod(){
   cb.add(tat(new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.084, 0.038), bodyM), 0.054, -0.004, -0.012));
   const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.1, 18), glassM); lens.rotation.x = Math.PI/2; lens.position.set(0, -0.004, -0.055); cb.add(lens);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.054), new THREE.MeshBasicMaterial({color:0x26303a})); scr.position.set(-0.01, -0.004, 0.0455); cb.add(scr);
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 6), new THREE.MeshBasicMaterial({color:0xff2a1a})); led.position.set(0.045, 0.022, -0.006); led.visible = false; cb.add(led); tripod.led = led;
   cb.visible = false; scene.add(cb); tripod.cam = cb;
   return g;
 }
@@ -2405,9 +2555,9 @@ function loop(time){
     }
   }
   if (tpLevel()){ placeTripodMesh(); updTripodUI(); }
-  streetRisk(dt, time);
+  streetRisk(dt, time); burstTick(time); selfTick(time);
   if (L.key === "show"){
-    tickShow(time); burstTick(time);
+    tickShow(time);
     if (st.afCont && st.af && (halfHeld || spaceHeld) && st.view === "eye" && !exposing && time - lastAfc > 90 && !hunt){ lastAfc = time; autofocus(); }
   }
   if (exposing){ exposing.poses.push(poseNow(time)); if (time - exposing.t0 >= exposing.T) finishExposure(time); }
@@ -2704,7 +2854,7 @@ function updateAfKnob(){ if (afKnob) afKnob.position.z = afKnobZ + (st.af ? -0.5
 const LABELS = [
   ["front","přední volič · clona", [2.2, 0.6, -1.2]], ["rear","zadní volič · čas", [0.4, 0.9, 0.6]],
   ["focus","prsten ostření", [-4.2, 1.2, 0]], ["zoom","zoom", [-4.2, 1.2, 0]], ["iso","ISO", [0, 0.9, 0]], ["wb","WB", [0, 0.9, 0]],
-  ["shutter","spoušť", [1.2, 1.4, 0.6]], ["mode","režim P S A M", [0, 1.1, 0]], ["afmf","AF / MF", [-1.6, -0.2, 0]], ["cap","krytka", [0, -2.4, -0.4]]
+  ["shutter","spoušť", [1.2, 1.4, 0.6]], ["mode","režim P S A M", [0, 1.1, 0]], ["afmf","AF / MF", [-1.6, -0.2, 0]], ["cap","krytka", [0, -2.4, -0.4]], ["drive","snímání", [-1.6, 0.6, 0]]
 ];
 /* what matters for this lesson: highlighted in view 2, the rest fades back */
 const LEVEL_FOCUS = {
@@ -2712,10 +2862,11 @@ const LEVEL_FOCUS = {
   exp:      {key:["rear","front","iso","wb"], dim:["focus","zoom","afmf"], note:"Tady rozhoduje čas, clona, ISO a vyvážení bílé."},
   portrait: {key:["zoom","focus","front"], dim:["wb","iso"], note:"Tady rozhoduje ohnisko (a vzdálenost), ostření na oko a clona."},
   show:     {key:["rear","front","iso","zoom","afmf"], dim:["wb","mode"], note:"Tady rozhoduje krátký čas, otevřená clona, ISO, ohnisko a AF."},
-  still:    {key:["front","rear","iso","wb","focus"], dim:["zoom","afmf"], note:"Tady rozhoduje expozice (clona, čas, ISO), bílá a ostření. Hlavně ale světla."}
+  still:    {key:["front","rear","iso","wb","focus"], dim:["zoom","afmf"], note:"Tady rozhoduje expozice (clona, čas, ISO), bílá a ostření. Hlavně ale světla."},
+  group:    {key:["drive","front","rear","iso","wb","zoom"], dim:["mode"], note:"Tady rozhoduje samospoušť (snímání), clona pro obě řady lidí, čas, ISO a ohnisko, ať se vejdou všichni."}
 };
 const SD_OF = {front:"n", rear:"t", iso:"iso", wb:"wb", zoom:"f", focus:"d"};
-const KEY_NAME = {front:"clona", rear:"čas", iso:"ISO", wb:"WB", zoom:"ohnisko", focus:"ostření", afmf:"AF/MF", mode:"režim"};
+const KEY_NAME = {drive:"snímání", front:"clona", rear:"čas", iso:"ISO", wb:"WB", zoom:"ohnisko", focus:"ostření", afmf:"AF/MF", mode:"režim"};
 function applyLevelFocus(){
   const f = LEVEL_FOCUS[L.key] || {key:[], dim:[]};
   LABELS.forEach(([k], i) => { const el = labelEls[i]; el.classList.toggle("key", f.key.includes(k)); el.classList.toggle("dim", f.dim.includes(k)); });
@@ -2744,10 +2895,10 @@ const labelEls = LABELS.map(([k, t]) => {
       if (k === "zoom"){ zoomBy(-e.deltaY/500); return; }
       const n = wheelSteps(e, "lb" + k); if (n){ STEP[k](-n); refresh(); }
     }, {passive:false});
-  } else if (k === "afmf" || k === "cap"){
+  } else if (k === "afmf" || k === "cap" || k === "drive"){
     d.classList.add("tap");
     d.addEventListener("pointerdown", e => e.stopPropagation());
-    d.addEventListener("click", e => { e.stopPropagation(); if (k === "afmf") toggleAF(); else { setCap(!st.cap); click(0); } });
+    d.addEventListener("click", e => { e.stopPropagation(); if (k === "afmf") toggleAF(); else if (k === "drive"){ setDrive(nextDrive()); click(0); } else { setCap(!st.cap); click(0); } });
   } else d.textContent = t;
   return d;
 });
@@ -2832,12 +2983,13 @@ function renderCam(){
   cr.render(cs, cc);
   rig.updateMatrixWorld();
   LABELS.forEach(([k,,off], i) => {
-    const m = ctl[k], el = labelEls[i];
+    const m = ctl[k] || (k === "drive" ? ctl.mode : null), el = labelEls[i]; // the drive setting sits by the mode dial
     if (!m || !m.parent || (k === "zoom" && !zoomRing)){ el.hidden = true; return; }
     m.getWorldPosition(tmpV); tmpV.x += off[0]; tmpV.y += off[1]; tmpV.z += off[2];
     tmpV.project(cc);
     el.hidden = tmpV.z > 1;
     if (k === "afmf"){ const t = `⇄ ${st.af ? "AF" : "MF"} · přepínač ostření`; if (el.textContent !== t) el.textContent = t; }
+    if (k === "drive"){ const t = "snímání: " + DRIVES.find(x => x.id === st.drive).l + " · změnit"; if (el.textContent !== t) el.textContent = t; }
     if (k === "cap"){ const t = st.cap ? "krytka nasazená · sundat" : "krytka dole · nasadit"; if (el.textContent !== t) el.textContent = t; }
     el.style.left = ((tmpV.x+1)/2*w) + "px"; el.style.top = ((1-tmpV.y)/2*h) + "px";
   });
@@ -2956,7 +3108,7 @@ function autofocus(anim, done){
   if (!st.af || !L.af) return false;
   evaluating = true; updateCamera(); evaluating = false;
   const P = afPointNdc(); afRay.setFromCamera({x:P.x, y:P.y}, camera);
-  const targets = L.scene === "city" ? [cityG] : L.scene === "show" ? [showG] : L.scene === "still" ? [stillG] : [real.visible ? real : bb, ground];
+  const targets = L.scene === "city" ? [cityG] : L.scene === "show" ? [showG] : L.scene === "still" ? [stillG] : L.scene === "room" ? [roomG] : [real.visible ? real : bb, ground];
   if (L.model) targets.unshift(modelG);
   const hit = afRay.intersectObjects(targets, true).find(h => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return true; });
   const target = hit ? Math.max(0.3, -hit.point.clone().applyMatrix4(camera.matrixWorldInverse).z) : 1000;
@@ -3203,7 +3355,7 @@ function kbCamera(k, e){
   }
   if (k === "r"){ toggleAF(); return true; }
   if (k === "y" && L.key === "show"){ setAfC(!st.afCont); return true; }
-  if (k === "j" && L.key === "show"){ setBurst(!st.burst); return true; }
+  if (k === "j"){ setDrive(nextDrive()); return true; }
   if (k === "," || k === "."){
     const i = LENSES.indexOf(st.lens), l = LENSES[(i + (k === "." ? 1 : LENSES.length - 1)) % LENSES.length];
     mountLens(l); if (st.view === "bag") renderBag(); if (st.lens === l) toast(`Nasazeno: ${l.name}`); return true;
@@ -3276,7 +3428,7 @@ $("gyroZeroBtn").addEventListener("pointerdown", e => e.stopPropagation());
 $("gyroZeroBtn").addEventListener("click", e => { e.stopPropagation(); gyroZero(); }); // lives outside the eye-only controls, so it shows while walking too
 $("gyroBtn").addEventListener("click", e => { e.stopPropagation(); setGyro(!gyroOn); });
 $("afcBtn").addEventListener("click", e => { e.stopPropagation(); setAfC(!st.afCont); });
-$("driveBtn").addEventListener("click", e => { e.stopPropagation(); setBurst(!st.burst); });
+$("driveBtn").addEventListener("click", e => { e.stopPropagation(); setDrive(st.drive === "single" ? "burst" : st.drive === "burst" ? "t2" : "single"); });
 $("showGo").addEventListener("click", e => { e.stopPropagation(); if (show.phase === "prep") startShow(); else if (show.phase === "done"){ show.models.forEach(m => m.st = null); show.phase = "prep"; show.prepEnd = performance.now() + 10000; updShowBar(performance.now()); } });
 ["tripodBtn","tripodPack"].forEach(id => $(id).addEventListener("pointerdown", e => e.stopPropagation()));
 $("tripodBtn").addEventListener("click", e => { e.stopPropagation(); tripodAction(); });
@@ -3471,7 +3623,7 @@ vf.addEventListener("wheel", e => {
     if (y0 === null) return;
     const dy = Math.max(0, e.clientY - y0);
     sh.style.transform = `translateY(${Math.min(dy, FULL) * 0.45 + 2}px)`;
-    if (!fired && dy >= FULL){ fired = true; sh.classList.add("press"); if (st.burst && L.key === "show") startBurst(); else shoot(); } // pushed all the way down
+    if (!fired && dy >= FULL){ fired = true; sh.classList.add("press"); if (st.drive === "burst") startBurst(); else shoot(); } // pushed all the way down
   });
   ["pointerup","pointercancel"].forEach(ev => sh.addEventListener(ev, release));
   sh.addEventListener("click", e => e.stopPropagation());
@@ -3701,9 +3853,9 @@ function evalCity(shot, add){
 }
 function wbCheck(add, strict){
   const k = wbK(), diff = k - L.temp, a = Math.abs(diff), name = WB_PRESETS[st.wbi].l;
-  const cast = diff < 0 ? "modrý" : "oranžový", hint = L.scene === "city" ? "Na slunci nastav Denní světlo." : L.scene === "show" ? "Světla mola jsou teplá, do žluta (kolem 4 000 K). Nastav WB Zářivka (4 000 K)." : L.scene === "still" ? "Ateliérová světla jsou denní, trochu do modra (kolem 5 800 K). Nejblíž je Zataženo (6 000 K)." : "Venku na slunci nastav Denní světlo.";
+  const cast = diff < 0 ? "modrý" : "oranžový", hint = L.scene === "city" ? "Na slunci nastav Denní světlo." : L.scene === "show" ? "Světla mola jsou teplá, do žluta (kolem 4 000 K). Nastav WB Zářivka (4 000 K)." : L.scene === "still" ? "Ateliérová světla jsou denní, trochu do modra (kolem 5 800 K). Nejblíž je Zataženo (6 000 K)." : L.scene === "room" ? "V obýváku svítí žárovky (kolem 3 200 K). Nastav WB Žárovka." : "Venku na slunci nastav Denní světlo.";
   if (WB_PRESETS[st.wbi].id === "auto" && AWB_MISS.has(L.key)){
-    const series = L.key !== "portrait";
+    const series = L.key === "show" || L.key === "still";
     if (Math.abs(awbErr) > 400) add("warn","Bílá",`Automatika bílé tentokrát ustřelila: fotka má ${cast} nádech, asi o ${Math.round(Math.abs(awbErr)/100)*100} K vedle. ${series ? "V sérii pak každá fotka vyjde barevně jinak. " : ""}${hint}`, series ? -0.8 : -0.5);
     else if (series) add("warn","Bílá",`Automatika teď trefila, ale v sérii občas ustřelí a fotky k sobě barevně nesedí. ${hint}`, -0.3);
     else add("ok","Bílá","Automatika bílé tentokrát trefila. Občas ale ustřelí, ruční nastavení je jistější.");
@@ -3714,6 +3866,50 @@ function wbCheck(add, strict){
   else if (a <= 400) add("ok","Bílá",`Vyvážení bílé sedí (${name}), barvy jsou přirozené.`);
   else if (a <= 1200) add("warn","Bílá",`Barvy mají lehce ${cast} nádech (WB ${name}). ${hint}`, -0.5);
   else add("no","Bílá",`Fotka má silně ${cast} nádech, WB je nastavené na ${name}. ${hint} WB změníš v pohledu 2 tlačítkem WB a zadním voličem.`);
+}
+let groupShot = null; // where you were when the self-timer fired
+function evalGroup(shot, add){
+  const gs = groupShot || {timer:false, shown:false};
+  if (!st.tripod) add("no","Stativ","Foťák nebyl na stativu. Postav stativ (tlačítko Stativ), nasaď foťák a namiř na rodinu.");
+  else add("ok","Stativ","Ze stativu, nic se nehnulo.");
+  if (!gs.timer) add("no","Samospoušť","Fotka nebyla na samospoušť. V pohledu 2 klepni na popisek snímání a vyber samospoušť (10 s ti dá čas doběhnout).");
+  // who is in the frame: head top, both shoulders, and the feet of those sitting
+  const inF = v => v.x > -0.98 && v.x < 0.98 && v.y > -0.98 && v.y < 0.98 && v.z < 1;
+  const P = new THREE.Vector3(), all = room.people.slice(); if (gs.shown) all.push(room.self);
+  const cut = [], xs = [];
+  all.forEach(p => {
+    p.updateMatrixWorld(true);
+    const h = p.userData.head.getWorldPosition(new THREE.Vector3()), sc = p.scale.x;
+    const pts = [h.clone().add(new THREE.Vector3(0, 0.14*sc, 0))];
+    [-1, 1].forEach(sd => pts.push(h.clone().add(new THREE.Vector3(Math.cos(p.rotation.y)*sd*0.26*sc, -0.25*sc, -Math.sin(p.rotation.y)*sd*0.26*sc))));
+    if (p.userData.sit) p.userData.feet.forEach(f => pts.push(f.getWorldPosition(new THREE.Vector3())));
+    const pr = pts.map(v => v.project(camera)); pr.forEach(v => xs.push(v.x));
+    if (!pr.every(inF)) cut.push(p.userData.name);
+  });
+  const youCut = cut.includes("ty"), others = cut.filter(n => n !== "ty");
+  if (gs.timer){
+    if (!gs.shown) add("no","Fotograf","Na fotce chybíš ty. Po zmáčknutí spouště odejdi od foťáku a stoupni si za gauč na levou stranu.");
+    else if (youCut) add("no","Fotograf","Na fotce nejsi celý. Stoupni si za gauč vlevo, tam kam míří foťák, nebo vezmi kratší ohnisko.");
+    else {
+      const d = Math.hypot(gs.x - SELF_SPOT[0], gs.z - SELF_SPOT[1]);
+      if (d < 0.55) add("ok","Fotograf","Stojíš za gaučem vlevo, rodina je komplet.");
+      else add("warn","Fotograf","Jsi na fotce, ale ne na svém místě. Tvoje místo je za gaučem na levé straně, vedle táty.", -0.5);
+    }
+  }
+  if (others.length) add("no","Kompozice",`Někdo je useknutý: ${others.join(", ")}. Oddal stativ nebo dej kratší ohnisko.`);
+  else {
+    const w = (Math.max(...xs) - Math.min(...xs))/2;
+    if (w < 0.45) add("warn","Kompozice","Rodina je v záběru moc malá. Přibliž (delší ohnisko) nebo posuň stativ blíž.", -0.5);
+    else add("ok","Kompozice","Všichni jsou celí v záběru.");
+  }
+  // both rows sharp
+  const soft = all.filter(p => { const h = p.userData.head.getWorldPosition(new THREE.Vector3()), d = -h.applyMatrix4(camera.matrixWorldInverse).z; return Math.hypot(cocRef(d), diffRef(N())) > 3.3; }).map(p => p.userData.name);
+  if (!soft.length) add("ok","Ostrost","Ostří jsou všichni, přední i zadní řada.");
+  else add(soft.length > 2 ? "no" : "warn","Ostrost",`Neostří: ${soft.join(", ")}. Přivři clonu (f/5,6 až f/8) a zaostři na přední řadu.`, soft.length > 2 ? 0 : -0.7);
+  // people never stay perfectly still
+  if (T() > 1/40) add("warn","Pohyb",`Na ${SHUTTERS[st.ti].l} s se někdo pohne a bude rozmazaný. U lidí dej aspoň 1/60 s, chybějící světlo doplň ISO.`, -0.5);
+  const tilt = Math.abs((st.tripod ? tripod.roll : st.roll)*180/Math.PI);
+  if (tilt >= 1.5) add("warn","Kompozice",`Fotka je nakřivo (${tilt.toFixed(1).replace(".",",")}°). Srovnej hlavu stativu.`, -0.3);
 }
 function evalPortrait(shot, add){
   const th = Math.tan(vfovRad()/2);
@@ -3769,6 +3965,7 @@ function lowerIsoTip(shot){
   if (L.key === "show" || shot.id === "freeze" || shot.id === "blur") return "";
   let tMax = st.tripod ? 1/4 : 1/(eqFocal()*1.4);        // longest time that stays sharp (handheld rule, or tripod)
   if (L.key === "portrait") tMax = Math.min(tMax, 1/125); // a person still moves a little
+  if (L.key === "group") tMax = Math.min(tMax, 1/60);      // a whole family never keeps still
   if (T() >= tMax*0.99) return "";
   const need = ISO()*T()/tMax, iso2 = ISOS.find(v => v >= need - 1e-6) || ISO();
   if (iso2 >= ISO()) return "";
@@ -3786,6 +3983,7 @@ function evaluate(motionPx = 0, shotIdx = st.shot){
   if (st.cap){ add("no","Krytka","Fotka je úplně černá, protože na objektivu zůstala krytka. Sundej ji v pohledu 2, klepni na ni na předku objektivu."); return {checks, passed:false, stars:0, shot}; }
   if (L.key === "show") evalShow(rm, add);
   else if (L.key === "still") evalStill(shot, add);
+  else if (L.key === "group") evalGroup(shot, add);
   else if (L.key === "dof") evalFlowers(motionPx, shotIdx, add);
   else if (L.key === "exp") evalCity(shot, add);
   else evalPortrait(shot, add);
@@ -3891,16 +4089,17 @@ function poseAt(poses, t){
   return Object.assign({}, poses[poses.length-1], {t});
 }
 function applyPose(q){ camPos.set(q.x, q.y, q.z); st.yaw = q.yaw; st.pitch = q.pitch; st.roll = q.roll; if (photoMode) photoMode.t = q.t; }
-function shoot(quiet){
+function shoot(quiet, fromTimer){
+  if (!fromTimer && /^t/.test(st.drive || "")){ if (selfT) cancelSelfTimer(true); else if (st.ready && !busy) startSelfTimer(); return; }
   finishHunt(); // pressing fully mid-hunt takes the focus the camera was heading for
-  const keepFocus = (halfFocused && !st.afCont) || (burst && burst.frames.length && !st.afCont); // AF-S holds the focus it found
+  const keepFocus = !!fromTimer || (halfFocused && !st.afCont) || (burst && burst.frames.length && !st.afCont); // AF-S holds the focus it found
   if (!keepFocus && autofocus()) click(0);
   setLoupe(false);
   if (!st.ready || busy) return;
   busy = true;
   camPress(true);
   const now = performance.now(), dur = T()*1000;
-  exposing = {t0:now, T:dur, poses:[poseNow(now)], quiet:!!quiet};
+  exposing = {t0:now, T:dur, poses:[poseNow(now)], quiet:!!quiet, timer:!!fromTimer};
   click(0); $("flash").classList.add("on");
   if (dur < 20) finishExposure(now + dur);
 }
@@ -3914,6 +4113,12 @@ function finishExposure(tEnd){
   setRes(photoRenderW(K));
   // micro-tremor of the hands, on top of the real movement recorded during the exposure
   awbErr = rollAwb(); // the auto white balance measures this frame on its own
+  groupShot = null;
+  if (L.key === "group" && room.self){ // you are in the picture if you left the camera on the tripod and walked off
+    const sp = ex.poses[ex.poses.length - 1], shown = st.tripod && Math.hypot(sp.x - tripod.x, sp.z - tripod.z) > 0.8;
+    room.self.visible = shown; room.self.position.set(sp.x, 0, sp.z); room.self.rotation.y = Math.atan2(tripod.x - sp.x, tripod.z - sp.z);
+    groupShot = {timer:ex.timer, shown, x:sp.x, z:sp.z};
+  }
   const a = Math.random()*Math.PI*2, len = shakeRef()*0.8*W/REF_W;
   photoMode = {blur:new THREE.Vector2(Math.cos(a)*len/W, Math.sin(a)*len/H), seed:Math.random()*100, t:ex.t0};
   renderer.setRenderTarget(rtAcc); renderer.setClearColor(0x000000, 1); renderer.clear();
@@ -3952,7 +4157,7 @@ function finishExposure(tEnd){
   const res = results.find(Boolean) || {stars:0, shot:L.shots[0]};
   applyPose(saved); st.fiView = savedFi;
   if (ex.T >= 100) click(0);
-  storePhoto(out, results); awbErr = 0;
+  storePhoto(out, results); awbErr = 0; if (room.self) room.self.visible = false;
   if (ex.quiet && burst){ burst.frames.push(1); setTimeout(() => { $("flash").classList.remove("on"); camPress(false); }, 30); busy = false; return; }
   setTimeout(() => {
     $("flash").classList.remove("on"); camPress(false);
@@ -3961,7 +4166,7 @@ function finishExposure(tEnd){
   }, 120);
 }
 window.addEventListener("keydown", e => {
-  if (e.code === "Space" && $("result").hidden && $("intro").hidden && !e.target.closest?.("button")){ e.preventDefault(); if (e.repeat) return; if (st.view === "eye" || st.view === "set"){ spaceHeld = true; if (st.burst && L.key === "show") startBurst(); else shoot(); } else toast("Nejdřív si dej foťák k oku (3)."); }
+  if (e.code === "Space" && $("result").hidden && $("intro").hidden && !e.target.closest?.("button")){ e.preventDefault(); if (e.repeat) return; if (st.view === "eye" || st.view === "set"){ spaceHeld = true; if (st.drive === "burst") startBurst(); else shoot(); } else toast("Nejdřív si dej foťák k oku (3)."); }
 });
 
 let card = [], subm = [], sel = [], photoSeq = 0; // sel: chosen photo per item before handing in everything (batch levels) // memory card and handed-in photos
@@ -4024,6 +4229,17 @@ const NOTES_LEVEL = {
       <li>Otevřená clona pustí hodně světla → zkrať čas, ať nepřepálíš.</li>
       <li>Hlídej, ať kytce neroste jiná kytka z hlavy.</li>
     </ul>`}],
+  group: [{t:"Úkoly · Rodinná skupinovka", h:`
+    <p class="d">Na rodinné fotce nesmí chybět nikdo, ani ten, kdo fotí.</p>
+    <ul>
+      <li><b>Objektiv</b>: z padesátky se všichni nevejdou. Vezmi z brašny zoom 24–70 mm nebo 18–55 mm a jdi na širší konec.</li>
+      <li><b>Stativ</b>: postav ho dál od gauče, ať se vejde celá rodina, a nasaď foťák.</li>
+      <li><b>Záběr</b>: v hledáčku nech vlevo za gaučem místo pro sebe. Hlavy ani nohy nikomu neusekni.</li>
+      <li><b>Clona f/5,6 až f/8</b>: dvě řady lidí za sebou musí být ostré obě. Zaostři na přední řadu.</li>
+      <li><b>Čas aspoň 1/60 s</b>, lidi se hýbou. Světla je v obýváku málo, pomoz si ISO.</li>
+      <li><b>WB Žárovka</b>: v obýváku svítí teplé žárovky (~3 200 K).</li>
+      <li><b>Samospoušť</b>: pohled 2, popisek <b>snímání</b> → samospoušť 10 s. Zmáčkni spoušť, sejdi k obýváku, oběhni gauč zleva a stoupni si za něj vlevo. Foťák pípá a bliká, pak cvakne.</li>
+    </ul>`}],
   portrait: [{t:"Úkoly · Portrét a ohnisko", h:`
     <p class="d">Perspektivu (tvar obličeje) určuje <span class="hl">vzdálenost</span>, ne ohnisko. Ohnisko jen určí, kolik z toho se vejde do záběru.</p>
     <p><b>1 · Extrém: širokoúhlé sklo</b></p>
@@ -4085,7 +4301,7 @@ NOTES_LEVEL.show = [{t:"Úkoly · Módní přehlídka", h:`
       <li>Nasaď <b>70–200 mm</b>. Krátké sklo = malé postavy a celý sál v záběru.</li>
       <li>Foťák <b>na výšku</b> (▯ / O). Postava je vysoká a úzká.</li>
       <li><b>AF-C</b>: modelka jde k tobě, vzdálenost se mění každou chvíli. Drž spoušť namáčknutou a foťák ostří pořád.</li>
-      <li><b>Série</b>: drž spoušť a foťák cvaká ~8× za sekundu. Vybere se nejlepší snímek.</li>
+      <li><b>Série</b>: drž spoušť a foťák cvaká 3× za sekundu. Vybere se nejlepší snímek.</li>
     </ul>
     <p><b>Každá fotka</b></p>
     <ul>
@@ -4109,6 +4325,7 @@ const NOTES_GENERAL = [
       <li><b>Zadní volič</b> (pod palcem, vzadu) → <span class="hl">čas</span>. Funguje v M a S, v P posouvá kombinaci.</li>
       <li><b>ISO</b> (tlačítko nahoře): klepni, rozsvítí se, a <b>zadním voličem</b> měníš ISO. Klepni znovu nebo počkej 8 s = hotovo.</li>
       <li><b>WB</b>: stejně jako ISO, zadním voličem vybíráš vyvážení bílé (AUTO, Denní světlo, Zataženo…).</li>
+      <li><b>Snímání</b>: popisek u foťáku přepíná 1 snímek, sérii (3 snímky za sekundu) a samospoušť 2, 5 a 10 s.</li>
       <li><b>±</b> korekce expozice: v P, S, A zadním voličem po 1/3 EV. V M nedělá nic.</li>
       <li><b>Spoušť</b>: klepnutí ve 2. pohledu vyfotí.</li>
     </ul>
@@ -4514,13 +4731,15 @@ function setLevel(i){
   card = []; subm = []; sel = []; updCardCount(); if (typeof closeGallery === "function") closeGallery(); camS.play = null;
   if (L.scene === "show") buildShow();
   if (L.scene === "still") buildStudio();
+  if (L.scene === "room") buildRoom();
+  if (selfT) cancelSelfTimer();
   vf.classList.toggle("lv-still", L.key === "still"); if (studio.panel) setStudioPanel(false);
   show.phase = "wait"; show.models.forEach(m => { m.g.visible = false; m.st = null; }); burst = null;
   vf.classList.toggle("lv-show", L.key === "show"); updShowBar(performance.now()); updTripodUI(true);
   best = L.shots.map(sh => +store.get(`hl-${L.store}-${sh.id}`) || 0); bestImg = [];
   for (const k in capByLens) delete capByLens[k];
   st.evc = 0; st.pshift = 0; st.mode = "M"; if (!L.af) st.af = false;
-  setCap(true); st.wbi = WB_PRESETS.findIndex(w => w.id === L.start.WB);
+  setCap(true); st.wbi = WB_PRESETS.findIndex(w => w.id === L.start.WB); setDrive("single", true);
   if (L.key === "show" || L.key === "still") setTimeout(() => { if (L.key === "show" || L.key === "still") toast("Pozor na vyvážení bílé: AUTO občas ustřelí a v sérii pak barvy nesedí. Nastav bílou ručně (pohled 2, WB)."); }, 4000);
   st.ni = APERTURES.indexOf(L.start.N); st.ti = SHUTTERS.findIndex(x => x.l === L.start.T); st.ii = ISOS.indexOf(L.start.ISO); st.focus = L.start.D;
   applyStyle(style);
@@ -4572,7 +4791,7 @@ applyStyle(style);
 refresh();
 camPos.set(0, 1.62, 7.5); st.pitch = -0.05; st.view = "walk"; vf.dataset.view = "walk"; $("camHelp").textContent = "";
 requestAnimationFrame(loop);
-window.__hl = {st, camPos, risk, tripod, tripodAction, autofocus, card:()=>card, wbK, isHunting:()=>!!hunt, cocRef, diffRef, studio, evalStill, camera:()=>camera, updateCamera, applyStyle, refresh, setView, setLevel, setCap, setMode, mountLens:id => mountLens(LENSES.find(l => l.id === id)), expOffset, skip(){ $("intro").hidden = true; $("levels").hidden = true; setCap(false); arriveT = 0; camPos.set(0,0.55,0); st.pitch = -0.2; st.ready = true; $("arrive").style.opacity = 0; setCrouch(true); setView("eye"); }};
+window.__hl = {st, camPos, setDrive, room, LENSES:()=>LENSES, risk, tripod, tripodAction, autofocus, card:()=>card, wbK, isHunting:()=>!!hunt, cocRef, diffRef, studio, evalStill, camera:()=>camera, updateCamera, applyStyle, refresh, setView, setLevel, setCap, setMode, mountLens:id => mountLens(LENSES.find(l => l.id === id)), expOffset, skip(){ $("intro").hidden = true; $("levels").hidden = true; setCap(false); arriveT = 0; camPos.set(0,0.55,0); st.pitch = -0.2; st.ready = true; $("arrive").style.opacity = 0; setCrouch(true); setView("eye"); }};
 })();
 </script>
 
