@@ -211,5 +211,12 @@
 "Obývák": "Living room",
 "Rodinná skupinovka": "Family group",
 "1 snímek": "1 shot",
-"Série": "Burst"
+"Série": "Burst",
+" jsou rozmazaní pohybem, ale rozmazaný je i dům: foťák se ti v ruce pohnul. Efekt funguje, jen když foťák stojí. Dej ho na stativ (T), nebo ho o něco opři.": " are blurred by motion, but the house is blurred too: the camera moved in your hands. The effect only works when the camera stays still. Put it on the tripod (T) or rest it on something.",
+"✕ Zpět ke hře": "✕ Back to the game",
+"☀ Do rána": "☀ Until morning",
+"🌙 Do noci": "🌙 Until night",
+"Čekáš do noci… Rozsvítily se lampy. Tma = dlouhé časy: postav stativ a zkus světelné stopy aut.": "You wait until night… The street lamps are on. Dark = long exposures: set up the tripod and try light trails from the cars.",
+"Čekáš do rána… Je zase den.": "You wait until morning… It's day again.",
+"V noci svítí lampy, hodně do žluta (kolem 2 900 K). Nastav WB Žárovka.": "At night the street lamps are very yellow (around 2,900 K). Set WB Tungsten."
 }

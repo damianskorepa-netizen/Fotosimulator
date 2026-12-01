@@ -212,7 +212,8 @@ button{font:inherit;color:inherit}
 .walkpad .crouch{width:64px;height:48px;font-size:14px;font-weight:600}
 .walkpad .crouch.on{border-color:var(--amber);color:var(--amber)}
 .vf.ontripod[data-view="walk"] .cam3d{display:none}
-.walkpad #studioBtn{display:none}
+.walkpad #studioBtn,.walkpad #nightBtn{display:none}
+.vf.lv-exp[data-view="walk"] .walkpad #nightBtn{display:block}
 .vf.lv-still[data-view="walk"] .walkpad #studioBtn{display:block}
 .walkpad #studioBtn.on{border-color:var(--amber);color:var(--amber)}
 .studio{position:absolute;z-index:7;right:10px;top:10px;bottom:62px;width:min(340px,46%);background:rgba(17,19,21,.94);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;font-family:var(--ui);color:var(--ink)}
@@ -528,6 +529,27 @@ button{font:inherit;color:inherit}
 .fullphoto{position:fixed;inset:0;z-index:40;background:#000;display:grid;place-items:center;cursor:zoom-out}
 .fullphoto img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
 .fullphoto.pixel img{image-rendering:pixelated}
+/* the card (and a photo's verdict) on a phone held sideways turns upright: hold the phone tall and everything fits without scrolling */
+#galExit{display:none}
+html.cardp #galExit{display:inline-flex}
+@media (orientation:landscape) and (pointer:coarse){
+  html.cardp .vf #gallery, html.cardp .vf #result.withphoto{position:fixed;inset:auto;top:50%;left:50%;width:100dvh;height:100dvw;box-sizing:border-box;transform:translate(-50%,-50%) rotate(-90deg);z-index:30}
+  html.cardp.cw .vf #gallery, html.cardp.cw .vf #result.withphoto{transform:translate(-50%,-50%) rotate(90deg)}
+  html.cardp .gprev img{max-height:calc(100dvw - 300px)}
+}
+html.cardp .vf #gallery{padding:max(12px,env(safe-area-inset-top,0px)) 12px 16px}
+html.cardp .gprev img{max-height:48dvh}
+html.cardp .vf #result.withphoto .card{display:flex;flex-direction:column;overflow:auto;gap:8px}
+html.cardp .vf #result.withphoto .photo-wrap{grid-row:auto}
+html.cardp .vf #result.withphoto .photo-wrap img{max-height:none;width:100%}
+html.cardp .vf #result.withphoto{z-index:30}
+@media (orientation:portrait){ html.lo.cardp .rotate-block{display:none!important} html.cardp .vf #result.withphoto{inset:6px} }
+.fullphoto{overflow:auto}
+.fullphoto img{position:absolute;inset:0;cursor:zoom-in}
+.fullphoto.zoom{display:block}
+.fullphoto #fullClose{position:fixed}
+.fullphoto.zoom img{position:static;width:auto;height:auto;max-width:none;max-height:none;cursor:zoom-out}
+
 .fullphoto button{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:44px;height:44px;border-radius:50%;border:1px solid #555;background:rgba(20,20,20,.7);color:#fff;font-size:18px;cursor:pointer}
 /* level select */
 #levels{padding:0;place-items:stretch;background:rgba(8,9,10,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -753,6 +775,7 @@ button{font:inherit;color:inherit}
         <button type="button" class="crouch tpd" id="tripodBtn" hidden>Tripod</button>
         <button type="button" class="crouch tpdx" id="tripodPack" hidden aria-label="Pack the tripod">Pack</button>
         <button type="button" class="crouch tpd" id="studioBtn">💡 Lights</button>
+        <button type="button" class="crouch tpd" id="nightBtn">🌙 Until night</button>
         <button type="button" class="crouch" id="crouchBtn">Crouch</button>
       </div>
     </div>
@@ -802,7 +825,7 @@ button{font:inherit;color:inherit}
 
 <div class="gallery" id="gallery" hidden role="region" aria-labelledby="galTitle">
   <div class="card">
-    <div class="ghead"><div><h2 id="galTitle" style="margin:0">Card</h2><p class="keys" id="galSub" style="margin:2px 0 0"></p></div><button type="button" class="primary" id="galAll" hidden></button><button type="button" class="ghost" id="galClose" hidden>← Shot list</button></div>
+    <div class="ghead"><div><h2 id="galTitle" style="margin:0">Card</h2><p class="keys" id="galSub" style="margin:2px 0 0"></p></div><button type="button" class="primary" id="galAll" hidden></button><button type="button" class="ghost" id="galExit">✕ Back to the game</button><button type="button" class="ghost" id="galClose" hidden>← Shot list</button></div>
     <div class="ggrid" id="galGrid"></div>
     <div class="gprev" id="galPrev" hidden>
       <img id="galImg" alt="Selected photo">
@@ -1448,6 +1471,7 @@ function makeWalker(seedN){
   g.add(legL, legR, torso, armL, armR, head, hair); g.scale.setScalar(s);
   return {g, legL, legR, armL, armR};
 }
+const houses = [];
 function buildCity(){
   if (cityBuilt) return; cityBuilt = true;
   const lm = (c, map) => new THREE.MeshLambertMaterial({color:C(c), map: map || null});
@@ -1472,6 +1496,7 @@ function buildCity(){
     const mats = [side, side, lm(0x6d625a), side, facingBack ? side : front, facingBack ? front : side];
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
     m.position.set(x, h/2, facingBack ? zFront + d/2 : zFront - d/2); cityG.add(m);
+    houses.push({x, w, h, zFront, facingBack, floors, cols, shop: !!opts.shop});
     const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.5, d + 0.4), lm(opts.roof || 0x7a4a3a)); roof.position.set(x, h + 0.25, m.position.z); cityG.add(roof);
     const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.35, 0.35), lm(0xf0ebe0)); cornice.position.set(x, h - 0.2, zFront + (facingBack ? -0.12 : 0.12)); cityG.add(cornice);
     if (r() < 0.6){ const ch = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.4, 0.6), lm(0x8a5a48)); ch.position.set(x + (r()-0.5)*w*0.6, h + 1, m.position.z); cityG.add(ch); }
@@ -1485,10 +1510,19 @@ function buildCity(){
   }
   for (let x = -120; x < 120;){ const w = 8 + r()*5, h = 10 + r()*8; house(x + w/2, w, h, 11.6, true, {shop: r() < 0.5}); x += w; }
   const lampM = lm(0x2c2f33);
+  cityG.add(nightG);
+  const glowM = new THREE.MeshBasicMaterial({color:C(0xffe2a0)});
   for (let x=-60; x<=60; x+=12) for (const z of [-11.8, -5.0]){
+    const px = x + (z > -8 ? 6 : 0);
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.42), glowM); gl.position.set(px, 4.46, z); nightG.add(gl);
+    if (Math.abs(px) <= 18){ const pl = new THREE.PointLight(C(0xffcf7a), 0.6, 10, 2); pl.position.set(px, 4.3, z); nightG.add(pl); } // only the lamps around you really light
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 4.6, 6), lampM); pole.position.set(x + (z > -8 ? 6 : 0), 2.3, z); cityG.add(pole);
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, 0.5), lampM); head.position.set(pole.position.x, 4.6, z); cityG.add(head);
   }
+  // lit windows for the night: a third of them, warm
+  const winM = [new THREE.MeshBasicMaterial({color:C(0xffd890)}), new THREE.MeshBasicMaterial({color:C(0xfff0c8)}), new THREE.MeshBasicMaterial({color:C(0xffb860)})], wg = new THREE.PlaneGeometry(1.0, 1.25);
+  houses.forEach(hs => { for (let f = hs.shop ? 1 : 0; f < hs.floors; f++) for (let c = 0; c < hs.cols; c++){ if (r() > 0.33) continue;
+    const q = new THREE.Mesh(wg, winM[Math.floor(r()*3)]); q.position.set(hs.x - hs.w/2 + (c + 0.5)*hs.w/hs.cols, (f + 0.5)*hs.h/hs.floors, hs.zFront + (hs.facingBack ? -0.04 : 0.04)); if (hs.facingBack) q.rotation.y = Math.PI; nightG.add(q); } });
   const treeM = lm(0x4f7a2f), trunkM = lm(0x5a4636);
   for (let x=-54; x<=54; x+=18){ const t = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 2.6, 6), trunkM); t.position.set(x + 9, 1.3, -12); cityG.add(t); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 1), treeM); c.position.set(x + 9, 3.6, -12); cityG.add(c); }
   for (let i=0; i<5; i++){
@@ -1504,6 +1538,18 @@ function buildCity(){
   }
 }
 const cars = [];
+/* the street by night: wait for dark, lamps and windows come on, long exposures with light trails */
+const nightG = new THREE.Group(); nightG.visible = false;
+const NIGHT = {ev:6.5, temp:2900}; // a lit street at night is about 6 EV darker than the sunny day; sodium-ish lamps are yellow
+function setNight(on, quiet){
+  const CL = LEVELS.find(l => l.scene === "city"); // the street level's own light changes, never another level's
+  if (!CL.day) CL.day = {ev:CL.sceneEV, temp:CL.temp};
+  st.night = on; CL.sceneEV = on ? NIGHT.ev : CL.day.ev; CL.temp = on ? NIGHT.temp : CL.day.temp;
+  nightG.visible = on; updateGroupVis();
+  const b = $("nightBtn"); if (b) b.textContent = on ? "☀ Until morning" : "🌙 Until night";
+  if (!quiet) toast(on ? "You wait until night… The street lamps are on. Dark = long exposures: set up the tripod and try light trails from the cars." : "You wait until morning… It's day again.");
+  refresh();
+}
 function makeCar(seedN){
   const col = [0xb23a3a, 0x2f5d8a, 0xe2e2e2, 0x2b2b2b, 0xd9a441, 0x4f7a4f][seedN % 6];
   const g = new THREE.Group(), body = new THREE.MeshLambertMaterial({color:C(col)}), dark = new THREE.MeshLambertMaterial({color:C(0x1a1c1f)}), glass = new THREE.MeshLambertMaterial({color:C(0x2c3e4e)});
@@ -1514,6 +1560,8 @@ function makeCar(seedN){
   [[-1.35, 0.85], [1.35, 0.85], [-1.35, -0.85], [1.35, -0.85]].forEach(([x, z]) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 12), dark); w.rotation.x = Math.PI/2; w.position.set(x, 0.34, z); g.add(w); wheels.push(w); });
   const lamp = new THREE.MeshBasicMaterial({color:C(0xfff2c0)});
   [-0.6, 0.6].forEach(z => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.36), lamp); l.position.set(2.11, 0.7, z); g.add(l); });
+  const tail = new THREE.MeshBasicMaterial({color:C(0xd0201a)}); // rear lights: red trails on a long night exposure
+  [-0.65, 0.65].forEach(z => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.3), tail); l.position.set(-2.11, 0.75, z); g.add(l); });
   return {g, wheels};
 }
 function animateCity(t){
@@ -1894,7 +1942,7 @@ function buildStudio(){
     sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -0.0006; sp.shadow.camera.near = 0.2; sp.shadow.camera.far = 8;
     sp.target.position.copy(LIGHT_T); stillG.add(sp, sp.target);
     const stand = new THREE.Group(), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1, 8), std(0x1b1b1d, {metalness:0.5}));
-    stand.add(pole); for (let i=0;i<3;i++){ const legM = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 6), pole.material); const a = i*2.094; legM.position.set(Math.cos(a)*0.2, 0.12, Math.sin(a)*0.2); legM.rotation.set(Math.sin(a)*0.75, 0, -Math.cos(a)*0.75); stand.add(legM); }
+    stand.add(pole); for (let i=0;i<3;i++){ const legM = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 6), pole.material); const a = i*2.094; legM.position.set(Math.cos(a)*0.2, 0.22, Math.sin(a)*0.2); legM.rotation.set(-Math.sin(a)*0.75, 0, Math.cos(a)*0.75); /* feet out, tops meet the pole */ stand.add(legM); }
     stand.userData.light = k; stillG.add(stand);
     studio.rig[k] = {sp, stand, pole, head:null, mod:null};
   }
@@ -2228,10 +2276,12 @@ function updateGroupVis(){
   real.visible = meadow && !S.bb; bb.visible = meadow && S.bb; ground.visible = meadow;
   cityG.visible = L.scene === "city"; modelG.visible = !!L.model;
   if (L.scene === "city"){ scene.fog.near = 60; scene.fog.far = 320; }
+  const night = L.scene === "city" && st.night;
   const hall = L.scene === "show" || L.scene === "still" || L.scene === "room"; // indoor: dark room, lamps do the work
-  showG.visible = L.scene === "show"; stillG.visible = L.scene === "still"; roomG.visible = L.scene === "room"; sky.visible = !hall; scene.background = hall ? C(L.scene === "still" ? 0x141416 : 0x060608) : null;
+  showG.visible = L.scene === "show"; stillG.visible = L.scene === "still"; roomG.visible = L.scene === "room"; sky.visible = !hall && !night; scene.background = hall ? C(L.scene === "still" ? 0x141416 : 0x060608) : night ? C(0x070a14) : null;
   hemi.intensity = L.scene === "show" ? 0.2 : L.scene === "still" ? 0.07/studioPower() : L.scene === "room" ? 0.55 : 0.95; sun.intensity = L.scene === "show" ? 0.22 : L.scene === "still" || L.scene === "room" ? 0 : 1.5;
-  if (hall){ scene.fog.color.set(0x060608); scene.fog.near = 30; scene.fog.far = 90; } else scene.fog.color.copy(FOG);
+  if (night){ hemi.intensity = 0.05; sun.intensity = 0; }
+  if (hall){ scene.fog.color.set(0x060608); scene.fog.near = 30; scene.fog.far = 90; } else if (night) scene.fog.color.set(0x070a14); else scene.fog.color.copy(FOG);
 }
 function applyStyle(s){
   style = s; store.set("hl-style", s);
@@ -3436,6 +3486,8 @@ $("driveBtn").addEventListener("click", e => { e.stopPropagation(); setDrive(st.
 $("showGo").addEventListener("click", e => { e.stopPropagation(); if (show.phase === "prep") startShow(); else if (show.phase === "done"){ show.models.forEach(m => m.st = null); show.phase = "prep"; show.prepEnd = performance.now() + 10000; updShowBar(performance.now()); } });
 ["tripodBtn","tripodPack"].forEach(id => $(id).addEventListener("pointerdown", e => e.stopPropagation()));
 $("tripodBtn").addEventListener("click", e => { e.stopPropagation(); tripodAction(); });
+$("nightBtn").addEventListener("pointerdown", e => e.stopPropagation());
+$("nightBtn").addEventListener("click", e => { e.stopPropagation(); setNight(!st.night); });
 $("tripodPack").addEventListener("click", e => { e.stopPropagation(); packTripod(); });
 $("crouchBtn").addEventListener("click", e => { e.stopPropagation(); setCrouch(!st.crouch); });
 const VIEW_HINT = {
@@ -3816,7 +3868,7 @@ function moversInFrame(){
   cars.forEach(c => one(c.g.position.clone().add(new THREE.Vector3(0, 0.8, 0)), Math.abs(c.v), "car"));
   return out;
 }
-function evalCity(shot, add){
+function evalCity(shot, add, shake = 0){
   const th = Math.tan(vfovRad()/2), H = MAIN_HOUSE;
   const center = new THREE.Vector3(H.x, H.h/2, H.z);
   const d = -center.clone().applyMatrix4(camera.matrixWorldInverse).z, n = center.clone().project(camera);
@@ -3847,7 +3899,8 @@ function evalCity(shot, add){
       else if (t > 1/12 && st.tripod) add("ok","Shutter",`${SHUTTERS[st.ti].l} s from a tripod: people blur into trails, the house stays sharp.`);
       else if (t > 1/12) add("warn","Shutter",`The task is 1/30 s, ${SHUTTERS[st.ti].l} s handheld is needlessly long and risks shake. For longer times set up the tripod (T).`, -0.5);
       else add("ok","Shutter",`Shutter ${SHUTTERS[st.ti].l} s, exactly as assigned.`);
-      if (maxPx >= 4) add("ok","Motion",`${what} are nicely motion-blurred (up to ${Math.round(maxPx)} px), the house stands still.`);
+      if (maxPx >= 4 && shake > 1) add("warn","Motion",`${what} are blurred by motion, but the house is blurred too: the camera moved in your hands. The effect only works when the camera stays still. Put it on the tripod (T) or rest it on something.`);
+      else if (maxPx >= 4) add("ok","Motion",`${what} are nicely motion-blurred (up to ${Math.round(maxPx)} px), the house stands still.`);
       else if (t >= 1/45) add("warn","Motion",`${what} blurred only a little (${maxPx.toFixed(1)} px). Motion shows more on closer or faster subjects, try to catch a car.`, -0.5);
     }
     const blur = Math.hypot(cocRef(d), diffRef(N()));
@@ -3857,7 +3910,7 @@ function evalCity(shot, add){
 }
 function wbCheck(add, strict){
   const k = wbK(), diff = k - L.temp, a = Math.abs(diff), name = WB_PRESETS[st.wbi].l;
-  const cast = diff < 0 ? "blue" : "orange", hint = L.scene === "city" ? "In sunlight set Daylight." : L.scene === "show" ? "The runway lights are warm, a bit yellow (around 4,000 K). Set Fluorescent (4,000 K)." : L.scene === "still" ? "The studio lights are daylight, a little blue (around 5,800 K). The closest is Cloudy (6,000 K)." : L.scene === "room" ? "The living room is lit by bulbs (around 3,200 K). Set WB Tungsten." : "Outdoors in the sun, set Daylight.";
+  const cast = diff < 0 ? "blue" : "orange", hint = L.scene === "city" ? (st.night ? "At night the street lamps are very yellow (around 2,900 K). Set WB Tungsten." : "In sunlight set Daylight.") : L.scene === "show" ? "The runway lights are warm, a bit yellow (around 4,000 K). Set Fluorescent (4,000 K)." : L.scene === "still" ? "The studio lights are daylight, a little blue (around 5,800 K). The closest is Cloudy (6,000 K)." : L.scene === "room" ? "The living room is lit by bulbs (around 3,200 K). Set WB Tungsten." : "Outdoors in the sun, set Daylight.";
   if (WB_PRESETS[st.wbi].id === "auto" && AWB_MISS.has(L.key)){
     const series = L.key === "show" || L.key === "still";
     if (Math.abs(awbErr) > 400) add("warn","White",`Auto white balance missed this time: the photo has a ${cast} cast, about ${Math.round(Math.abs(awbErr)/100)*100} K off. ${series ? "In a series every photo then comes out a different colour. " : ""}${hint}`, series ? -0.8 : -0.5);
@@ -3989,7 +4042,7 @@ function evaluate(motionPx = 0, shotIdx = st.shot){
   else if (L.key === "still") evalStill(shot, add);
   else if (L.key === "group") evalGroup(shot, add);
   else if (L.key === "dof") evalFlowers(motionPx, shotIdx, add);
-  else if (L.key === "exp") evalCity(shot, add);
+  else if (L.key === "exp") evalCity(shot, add, shake);
   else evalPortrait(shot, add);
   wbCheck(add, shot.id === "exp");
   if (L.key !== "dof"){ const nf = fmtN(N()), dif = diffRef(N()); if (dif >= 2) add("warn","Diffraction",`At ${nf} diffraction already softens the image. Lenses are usually sharpest around f/8.`); }
@@ -4720,7 +4773,11 @@ function showResult(url, res, img){
 }
 function openFull(){ if (!$("resImg").src) return; $("fullImg").src = $("resImg").src; $("fullPhoto").classList.toggle("pixel", !!STYLES[style].pix); $("fullPhoto").hidden = false; }
 $("fullBtn").onclick = openFull;
-$("fullPhoto").addEventListener("click", () => $("fullPhoto").hidden = true);
+$("fullPhoto").addEventListener("click", e => { // tap the photo = 100 % and pan around, tap again = whole photo; ✕ closes
+  const f = $("fullPhoto");
+  if (e.target.id === "fullImg"){ f.classList.toggle("zoom"); if (f.classList.contains("zoom")){ const i = $("fullImg"); f.scrollLeft = (i.naturalWidth - f.clientWidth)/2; f.scrollTop = (i.naturalHeight - f.clientHeight)/2; } return; }
+  f.hidden = true; f.classList.remove("zoom");
+});
 window.addEventListener("keydown", e => { if (e.key === "Escape"){ if (!$("fullPhoto").hidden) $("fullPhoto").hidden = true; else if (st.view === "card" && galCur){ galCur = null; $("galPrev").hidden = true; $("galGrid").hidden = false; } } });
 window.addEventListener("keyup", e => { if (e.code === "Space"){ spaceHeld = false; if (burst) endBurst(); } });
 function endReview(){ vf.classList.remove("review"); camS.review = false; camS.reviewImg = null; updateCam(); layoutCam(); }
@@ -4728,6 +4785,17 @@ $("againBtn").onclick = () => { $("result").hidden = true; $("result").classList
 $("setBtn").onclick = () => { $("result").hidden = true; $("result").classList.remove("withphoto"); setView("eye"); };
 vf.appendChild($("result"));
 vf.appendChild($("gallery"));
+// a phone held sideways shows the card and the photo verdicts upright (tall), so they fit without scrolling
+function updCardPortrait(){
+  if (PC) return;
+  const g = $("gallery"), r = $("result"), on = (!g.hidden && st.view === "card") || (!r.hidden && r.classList.contains("withphoto"));
+  const ang = (screen.orientation && screen.orientation.angle) || (window.orientation === -90 ? 270 : 90);
+  document.documentElement.classList.toggle("cardp", on); document.documentElement.classList.toggle("cw", ang === 270);
+}
+new MutationObserver(updCardPortrait).observe($("gallery"), {attributes:true, attributeFilter:["hidden"]});
+new MutationObserver(updCardPortrait).observe($("result"), {attributes:true, attributeFilter:["hidden","class"]});
+addEventListener("orientationchange", updCardPortrait); addEventListener("resize", updCardPortrait);
+$("galExit").addEventListener("click", e => { e.stopPropagation(); setView(st.tripod ? "walk" : "eye"); });
 $("lessonBtn").onclick = () => { $("intro").hidden = false; $("startBtn").textContent = "Back to shooting"; requestAnimationFrame(lensScrollUI); };
 let started = false;
 const LV_ART = ["🌼", "🏛️", "🙂", "👗", "🍎"];
@@ -4754,8 +4822,9 @@ function setLevel(i){
   if (L.scene === "show") buildShow();
   if (L.scene === "still") buildStudio();
   if (L.scene === "room") buildRoom();
+  if (st.night) setNight(false, true); // every level starts by day
   if (selfT) cancelSelfTimer();
-  vf.classList.toggle("lv-still", L.key === "still"); if (studio.panel) setStudioPanel(false);
+  vf.classList.toggle("lv-still", L.key === "still"); vf.classList.toggle("lv-exp", L.key === "exp"); if (studio.panel) setStudioPanel(false);
   show.phase = "wait"; show.models.forEach(m => { m.g.visible = false; m.st = null; }); burst = null;
   vf.classList.toggle("lv-show", L.key === "show"); updShowBar(performance.now()); updTripodUI(true);
   best = L.shots.map(sh => +store.get(`hl-${L.store}-${sh.id}`) || 0); bestImg = [];
@@ -4813,7 +4882,7 @@ applyStyle(style);
 refresh();
 camPos.set(0, 1.62, 7.5); st.pitch = -0.05; st.view = "walk"; vf.dataset.view = "walk"; $("camHelp").textContent = "";
 requestAnimationFrame(loop);
-window.__hl = {st, camPos, setDrive, room, LENSES:()=>LENSES, risk, tripod, tripodAction, autofocus, card:()=>card, wbK, isHunting:()=>!!hunt, cocRef, diffRef, studio, evalStill, camera:()=>camera, updateCamera, applyStyle, refresh, setView, setLevel, setCap, setMode, mountLens:id => mountLens(LENSES.find(l => l.id === id)), expOffset, skip(){ $("intro").hidden = true; $("levels").hidden = true; setCap(false); arriveT = 0; camPos.set(0,0.55,0); st.pitch = -0.2; st.ready = true; $("arrive").style.opacity = 0; setCrouch(true); setView("eye"); }};
+window.__hl = {st, camPos, setNight, SH:()=>SHUTTERS, AP:()=>APERTURES, IS:()=>ISOS, setDrive, room, LENSES:()=>LENSES, risk, tripod, tripodAction, autofocus, card:()=>card, wbK, isHunting:()=>!!hunt, cocRef, diffRef, studio, evalStill, camera:()=>camera, updateCamera, applyStyle, refresh, setView, setLevel, setCap, setMode, mountLens:id => mountLens(LENSES.find(l => l.id === id)), expOffset, skip(){ $("intro").hidden = true; $("levels").hidden = true; setCap(false); arriveT = 0; camPos.set(0,0.55,0); st.pitch = -0.2; st.ready = true; $("arrive").style.opacity = 0; setCrouch(true); setView("eye"); }};
 })();
 </script>
 
