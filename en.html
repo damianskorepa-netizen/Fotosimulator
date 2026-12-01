@@ -2740,15 +2740,18 @@ rig.add(at(cylY(1.0, 0.28, MAT.btn), 5.35, 4.0, -3.55));
 const lever = at(rbox(1.0, 0.24, 0.6, 0.1, MAT.btn), 6.3, 4.0, -3.4); rig.add(lever);
 const shutterBtn = tagCtl(at(cylY(0.58, 0.4, MAT.metal), 5.35, 4.28, -3.55), "shutter"); rig.add(shutterBtn);
 const recBtn = tagCtl(at(cylY(0.32, 0.22, MAT.red), 4.35, 3.88, -2.05), "rec"); rig.add(recBtn);
-const isoBtn = tagCtl(at(rbox(1.7, 0.4, 1.05, 0.16, MAT.btn.clone()), 3.35, 3.9, 1.05), "iso"); rig.add(isoBtn);
+// ISO, WB and drive sit in a column right of the rear screen, where the thumb reaches them
+const isoBtn = tagCtl(at(rbox(1.5, 0.85, 0.3, 0.14, MAT.btn.clone()), 4.75, 1.35, 2.42), "iso"); rig.add(isoBtn);
 const evBtn = tagCtl(at(rbox(1.0, 0.32, 0.7, 0.12, MAT.btn.clone()), 6.2, 3.86, 0.95), "ev"); rig.add(evBtn);
-const wbBtn = tagCtl(at(rbox(1.25, 0.4, 1.05, 0.16, MAT.btn.clone()), 4.95, 3.9, 1.05), "wb"); rig.add(wbBtn);
+const wbBtn = tagCtl(at(rbox(1.5, 0.85, 0.3, 0.14, MAT.btn.clone()), 4.75, 0.15, 2.42), "wb"); rig.add(wbBtn);
+const driveBtn3 = tagCtl(at(rbox(1.5, 0.85, 0.3, 0.14, MAT.btn.clone()), 4.75, -1.05, 2.42), "drive"); rig.add(driveBtn3);
 // bigger invisible touch zones around ISO and WB (the buttons themselves look the same)
 const hitM = new THREE.MeshBasicMaterial({visible:false});
-[["iso", 3.2, 1.9, 1.0, 1.6], ["wb", 4.9, 1.5, 0.95, 1.4]].forEach(([n, x, w, z, d]) => { const h = new THREE.Mesh(new THREE.BoxGeometry(w, 1.2, d), hitM); h.position.set(x, 4.2, z); h.userData.ctl = n; h.userData.hit = true; rig.add(h); });
+[["iso", 1.35], ["wb", 0.15], ["drive", -1.05]].forEach(([n, y]) => { const h = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.18, 1.2), hitM); h.position.set(4.75, y, 2.5); h.userData.ctl = n; h.userData.hit = true; rig.add(h); });
 const dofBtn3 = tagCtl(at(cylZ(0.36, 0.3, MAT.btn.clone(), 24), 3.75, -1.5, -2.45), "dof"); rig.add(dofBtn3);
 const btnLabel = (txt, w=128) => new THREE.MeshBasicMaterial({map:cnv(w, 64, (g,W,H) => { g.fillStyle = "#e2ded6"; g.font = "bold 40px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, W/2, H/2+2); }), transparent:true});
-[["ISO", 3.35, 1.05, 1.25, 0.62, 4.11], ["±", 6.2, 0.95, 0.8, 0.4, 4.03], ["WB", 4.95, 1.05, 1.0, 0.5, 4.11]].forEach(([t,x,z,w,h,y]) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), btnLabel(t)); p.geometry.rotateX(-Math.PI/2); rig.add(at(p, x, y, z)); });
+[["ISO", 1.35], ["WB", 0.15], ["⏱ ▣", -1.05]].forEach(([t, y]) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.58), btnLabel(t)); rig.add(at(p, 4.75, y, 2.585)); });
+[["±", 6.2, 0.95, 0.8, 0.4, 4.03]].forEach(([t,x,z,w,h,y]) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), btnLabel(t)); p.geometry.rotateX(-Math.PI/2); rig.add(at(p, x, y, z)); });
 
 /* lens (rebuilt when the lens changes) */
 let lensG = null, focusRing = null, zoomRing = null, lensCap = null;
@@ -2853,8 +2856,8 @@ function updateAfKnob(){ if (afKnob) afKnob.position.z = afKnobZ + (st.af ? -0.5
 /* floating labels */
 const LABELS = [
   ["front","front dial · aperture", [2.2, 0.6, -1.2]], ["rear","rear dial · shutter", [0.4, 0.9, 0.6]],
-  ["focus","focus ring", [-4.2, 1.2, 0]], ["zoom","zoom", [-4.2, 1.2, 0]], ["iso","ISO", [0, 0.9, 0]], ["wb","WB", [0, 0.9, 0]],
-  ["shutter","shutter button", [1.2, 1.4, 0.6]], ["mode","mode P S A M", [0, 1.1, 0]], ["afmf","AF / MF", [-1.6, -0.2, 0]], ["cap","lens cap", [0, -2.4, -0.4]], ["drive","drive", [-1.6, 0.6, 0]]
+  ["focus","focus ring", [-4.2, 1.2, 0]], ["zoom","zoom", [-4.2, 1.2, 0]], ["iso","ISO", [2.6, 0.9, 0.3]], ["wb","WB", [2.6, 0, 0.3]],
+  ["shutter","shutter button", [1.2, 1.4, 0.6]], ["mode","mode P S A M", [0, 1.1, 0]], ["afmf","AF / MF", [-1.6, -0.2, 0]], ["cap","lens cap", [0, -2.4, -0.4]], ["drive","drive", [2.6, -0.9, 0.3]]
 ];
 /* what matters for this lesson: highlighted in view 2, the rest fades back */
 const LEVEL_FOCUS = {
@@ -2983,7 +2986,7 @@ function renderCam(){
   cr.render(cs, cc);
   rig.updateMatrixWorld();
   LABELS.forEach(([k,,off], i) => {
-    const m = ctl[k] || (k === "drive" ? ctl.mode : null), el = labelEls[i]; // the drive setting sits by the mode dial
+    const m = ctl[k], el = labelEls[i];
     if (!m || !m.parent || (k === "zoom" && !zoomRing)){ el.hidden = true; return; }
     m.getWorldPosition(tmpV); tmpV.x += off[0]; tmpV.y += off[1]; tmpV.z += off[2];
     tmpV.project(cc);
@@ -3117,7 +3120,7 @@ function autofocus(anim, done){
   else { finishHunt(); st.focus = target; lock(); refresh(); }
   return true;
 }
-function setCap(on){ st.cap = on; if (st.lens && capByLens) capByLens[st.lens.id] = on; if (lensCap) lensCap.visible = on; requestCam(); }
+function setCap(on){ st.cap = on; if (st.lens && capByLens) capByLens[st.lens.id] = on; if (lensCap){ lensCap.visible = on; lensCap.layers.set(on ? 0 : 1); } requestCam(); } // layer 0 = drawn and clickable
 function camPress(on){ shutterBtn.position.y = on ? 4.16 : 4.28; requestCam(); }
 
 /* steps */
@@ -3242,6 +3245,7 @@ function tapCtl(c){
     if (c === "wb"){ setWbHeld(!camS.wbHeld); if (camS.wbHeld) toast("WB: now turn the rear dial."); }
     if (c === "cap"){ setCap(false); click(0); }
     if (c === "afmf") toggleAF();
+    if (c === "drive"){ setDrive(nextDrive()); click(0); }
     if (c === "ev"){ if (st.mode === "M") toast("In manual, exposure compensation does nothing. Switch the mode dial to P, S or A."); else { setEvHeld(!camS.evHeld); if (camS.evHeld) toast("Exposure compensation: now turn the rear dial."); } }
     if (c === "rec") toast("This camera doesn't shoot video.");
   }
@@ -4329,9 +4333,9 @@ const NOTES_GENERAL = [
     <ul>
       <li><b>Front dial</b> (under the shutter, at the front) → <span class="hl">aperture</span>. Works in M and A.</li>
       <li><b>Rear dial</b> (under your thumb, at the back) → <span class="hl">shutter</span>. Works in M and S, in P it shifts the combination.</li>
-      <li><b>ISO</b> (button on top): tap it, it lights up, and the <b>rear dial</b> changes ISO. Tap again or wait 8 s = done.</li>
-      <li><b>WB</b>: like ISO, the rear dial picks the white balance (AUTO, Daylight, Cloudy…).</li>
-      <li><b>Drive</b>: the label by the camera switches single shot, burst (3 frames a second) and self-timer 2, 5 and 10 s.</li>
+      <li><b>ISO</b> (button right of the screen, at the top): tap it, it lights up, and the <b>rear dial</b> changes ISO. Tap again or wait 8 s = done.</li>
+      <li><b>WB</b> (below ISO): like ISO, the rear dial picks the white balance (AUTO, Daylight, Cloudy…).</li>
+      <li><b>Drive ⏱</b> (below WB): the button switches single shot, burst (3 frames a second) and self-timer 2, 5 and 10 s.</li>
       <li><b>±</b> exposure compensation: in P, S, A the rear dial in 1/3 EV steps. Does nothing in M.</li>
       <li><b>Shutter button</b>: a tap in view 2 takes a photo.</li>
     </ul>

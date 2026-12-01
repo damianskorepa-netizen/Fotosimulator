@@ -64,9 +64,9 @@ L[564] = '''
     <ul>
       <li><b>Front dial</b> (under the shutter, at the front) → <span class="hl">aperture</span>. Works in M and A.</li>
       <li><b>Rear dial</b> (under your thumb, at the back) → <span class="hl">shutter</span>. Works in M and S, in P it shifts the combination.</li>
-      <li><b>ISO</b> (button on top): tap it, it lights up, and the <b>rear dial</b> changes ISO. Tap again or wait 8 s = done.</li>
-      <li><b>WB</b>: like ISO, the rear dial picks the white balance (AUTO, Daylight, Cloudy…).</li>
-      <li><b>Drive</b>: the label by the camera switches single shot, burst (3 frames a second) and self-timer 2, 5 and 10 s.</li>
+      <li><b>ISO</b> (button right of the screen, at the top): tap it, it lights up, and the <b>rear dial</b> changes ISO. Tap again or wait 8 s = done.</li>
+      <li><b>WB</b> (below ISO): like ISO, the rear dial picks the white balance (AUTO, Daylight, Cloudy…).</li>
+      <li><b>Drive ⏱</b> (below WB): the button switches single shot, burst (3 frames a second) and self-timer 2, 5 and 10 s.</li>
       <li><b>±</b> exposure compensation: in P, S, A the rear dial in 1/3 EV steps. Does nothing in M.</li>
       <li><b>Shutter button</b>: a tap in view 2 takes a photo.</li>
     </ul>
