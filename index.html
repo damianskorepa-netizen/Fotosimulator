@@ -996,7 +996,7 @@ const LEVELS = [
     spawn:{from:[0,1.62,5.5], to:[0,1.62,2.9], yaw:0, pitch:0.02}, arrive:"Sál se plní, světla se rozsvěcují…" },
   { key:"still", store:"l5", af:true, wip:true, scene:"still", sceneEV:7.5, temp:5600, bgDist:1.4, start:{N:5.6, T:"1/60", ISO:400, D:2, WB:"auto"},
     title:"Zátiší a světlo", place:"Ateliér", eyebrow:"Level 5 · Zátiší a světlo", h2:"Světlo dělá fotku",
-    story:"V ateliéru stojí stůl s vázou, lahví, jablkem a hrnkem a tři světla na stojanech. Přestavuj předměty, měň modifikátory, úhly a výkon. Ukaž tvrdé i měkké světlo, boční světlo s deskou a protisvětlo.",
+    story:"V ateliéru stojí stůl s vázou, lahví, jablkem a hrnkem a tři světla na stojanech. Přestavuj předměty, měň modifikátory, úhly a výkon. Ukaž tvrdé i měkké světlo, boční světlo s deskou a protisvětlo. Na každé fotce musí být ostré všechny předměty.",
     shots:[{id:"hard", name:"Tvrdé světlo", short:"Kýbl nebo snoot, ostré stíny z boku"},
            {id:"soft", name:"Měkké světlo", short:"Softbox blízko, jemné přechody"},
            {id:"side", name:"Boční světlo a deska", short:"Světlo z boku, stín projasněný odraznou deskou"},
@@ -1722,11 +1722,11 @@ function buildStudio(){
   const top = new THREE.Mesh(new THREE.BoxGeometry(TABLE.w, 0.04, TABLE.d), wood); top.position.set(TABLE.x, TABLE.y - 0.02, TABLE.z); top.castShadow = top.receiveShadow = true; stillG.add(top);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]){ const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, TABLE.y - 0.04, 0.05), wood); leg.position.set(TABLE.x + sx*(TABLE.w/2 - 0.06), (TABLE.y - 0.04)/2, TABLE.z + sz*(TABLE.d/2 - 0.06)); leg.castShadow = true; stillG.add(leg); }
   // objects
-  const lathe = (pts, mat) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 32), mat);
+  const lathe = (pts, mat) => new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(pts.length*8).map(v => (v.y = Math.max(0, v.y), v)), 72), mat); // smooth profile, inner walls modelled
   const add = (name, mesh, x, z) => { const g = new THREE.Group(); g.add(mesh); g.position.set(x, TABLE.y, z); mesh.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; } }); g.userData.name = name; stillG.add(g); studio.objs.push(g); return g; };
-  add("váza", lathe([[0,0],[0.06,0],[0.075,0.04],[0.09,0.12],[0.07,0.22],[0.04,0.28],[0.045,0.32],[0.05,0.33]], std(0xb5653d, {roughness:0.55})), -0.32, TABLE.z - 0.12);
+  add("váza", lathe([[0,0],[0.06,0],[0.075,0.04],[0.09,0.12],[0.07,0.22],[0.04,0.28],[0.045,0.32],[0.05,0.33],[0.044,0.334],[0.039,0.325],[0.035,0.3],[0.034,0.27],[0.03,0.24],[0,0.24]], std(0xb5653d, {roughness:0.55})), -0.32, TABLE.z - 0.12);
   const bottle = new THREE.Group();
-  bottle.add(lathe([[0,0],[0.045,0],[0.048,0.02],[0.048,0.2],[0.03,0.26],[0.016,0.3],[0.016,0.36],[0.02,0.37]], new THREE.MeshPhysicalMaterial({color:C(0x2f6b3a), roughness:0.08, metalness:0, transparent:true, opacity:0.78, clearcoat:1})));
+  bottle.add(lathe([[0,0],[0.045,0],[0.048,0.02],[0.048,0.2],[0.03,0.26],[0.016,0.3],[0.016,0.36],[0.02,0.37],[0.016,0.374],[0.011,0.368],[0.011,0.32],[0,0.32]], new THREE.MeshPhysicalMaterial({color:C(0x2f6b3a), roughness:0.08, metalness:0, transparent:true, opacity:0.78, clearcoat:1})));
   add("láhev", bottle, 0.05, TABLE.z - 0.22);
   const apple = new THREE.Group(), ap = new THREE.Mesh(new THREE.SphereGeometry(0.045, 24, 16), std(0xb3191e, {roughness:0.35})); ap.scale.set(1, 0.9, 1); ap.position.y = 0.04; apple.add(ap);
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.004, 0.025, 6), std(0x4a3018)); stem.position.y = 0.09; apple.add(stem);
@@ -1831,14 +1831,34 @@ function evalStill(shot, add){
   const inFrame = studio.objs.filter(o => { const c = o.position.clone(); c.y += 0.1; const n = c.project(camera); return Math.abs(n.x) < 0.95 && Math.abs(n.y) < 0.95 && n.z < 1; });
   if (inFrame.length < 2){ add("no","Kompozice","Na stole máš v záběru méně než dva předměty. Zátiší potřebuje aspoň dva, ideálně tři."); return; }
   // sharpness on the nearest object in frame
-  const near = inFrame.map(o => ({o, d: -o.position.clone().add(new THREE.Vector3(0, 0.1, 0)).applyMatrix4(camera.matrixWorldInverse).z})).sort((a, b) => a.d - b.d)[0];
-  const blur = Math.hypot(cocRef(near.d), diffRef(N()));
-  if (blur <= 2.5) add("ok","Ostrost",`Ostré (${near.o.userData.name}).`);
-  else if (blur <= 4) add("warn","Ostrost",`Lehce neostré. Zaostři na ${near.o.userData.name}, je ${near.d.toFixed(1).replace(".",",")} m.`, -0.7);
-  else add("no","Ostrost",`Neostré. Zaostři na ${near.o.userData.name}, je ${near.d.toFixed(1).replace(".",",")} m.`);
+  // every object in frame has to be sharp: depth of field from the front object to the back one
+  const ds = inFrame.map(o => ({o, d: -o.position.clone().add(new THREE.Vector3(0, 0.1, 0)).applyMatrix4(camera.matrixWorldInverse).z, b: 0}));
+  ds.forEach(x => x.b = Math.hypot(cocRef(x.d), diffRef(N())));
+  const soft = ds.filter(x => x.b > 3.3).sort((a, b) => b.b - a.b), worstB = soft.length ? soft[0].b : 0;
+  const names = soft.map(x => x.o.userData.name).join(", ");
+  if (!soft.length) add("ok","Ostrost","Ostré všechny předměty, od prvního po poslední.");
+  else if (diffRef(N()) > 2.4) add("warn","Ostrost","Clona je přivřená moc, ohyb světla (difrakce) změkčuje celou fotku. Zkus f/8 až f/11 a zaostři do třetiny hloubky.", -0.7);
+  else if (worstB <= 4.5) add("warn","Ostrost",`Lehce neostré: ${names}. Přivři clonu nebo zaostři zhruba do třetiny mezi první a poslední předmět.`, -0.7);
+  else add("no","Ostrost",`Neostré: ${names}. V zátiší musí být ostré všechno. Přivři clonu (f/8 až f/11) a zaostři zhruba do třetiny hloubky.`);
   const xs = inFrame.map(o => o.position.x), zs = inFrame.map(o => o.position.z);
   if (Math.max(...zs) - Math.min(...zs) < 0.08) add("warn","Kompozice","Předměty stojí v jedné řadě jako na pultu. Posuň některý dozadu nebo dopředu, ať má zátiší hloubku.", -0.5);
-  else add("ok","Kompozice",`${inFrame.length} předměty v záběru, rozestavené do hloubky.`);
+  else {
+    // silhouettes that overlap or just touch read as one blob, so warn about them
+    const rect = o => { const b = new THREE.Box3().setFromObject(o), r = {x0:1e9, x1:-1e9, y0:1e9, y1:-1e9};
+      for (let i = 0; i < 8; i++){ const v = new THREE.Vector3(i&1 ? b.max.x : b.min.x, i&2 ? b.max.y : b.min.y, i&4 ? b.max.z : b.min.z).project(camera); r.x0 = Math.min(r.x0, v.x); r.x1 = Math.max(r.x1, v.x); r.y0 = Math.min(r.y0, v.y); r.y1 = Math.max(r.y1, v.y); }
+      const sx = (r.x1 - r.x0)*0.08; r.x0 += sx; r.x1 -= sx; return r; }; // trim the box corners of round objects
+    const R = inFrame.map(o => ({o, r: rect(o), d: o.position.clone().applyMatrix4(camera.matrixWorldInverse).z}));
+    let worst = null;
+    for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++){
+      const a = R[i].r, b = R[j].r, w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+      if (w <= -0.01 || h <= 0) continue;
+      const f = Math.max(0, w)/Math.min(a.x1 - a.x0, b.x1 - b.x0);
+      if (!worst || f > worst.f){ const [fr, bk] = R[i].d > R[j].d ? [R[i], R[j]] : [R[j], R[i]]; worst = {f, fr: fr.o.userData.name, bk: bk.o.userData.name}; }
+    }
+    if (worst && worst.f > 0.15) add("warn","Kompozice",`${worst.bk[0].toUpperCase() + worst.bk.slice(1)} se schovává za ${({"váza":"vázu"})[worst.fr] || worst.fr}. Tvary se slévají do jednoho. Posuň jeden předmět do strany, ať mezi nimi zůstane mezera.`, -0.5);
+    else if (worst) add("warn","Kompozice",`${worst.bk[0].toUpperCase() + worst.bk.slice(1)} a ${worst.fr} se obrysy dotýkají. Dej mezi ně mezeru nebo je víc překryj, ať je jasné, co je vepředu.`, -0.3);
+    else add("ok","Kompozice",`${inFrame.length} předměty v záběru, rozestavené do hloubky.`);
+  }
   const K = studio.lights.key, F = studio.lights.fill, B = studio.lights.back, km = MODS[K.mod], kAz = Math.abs(K.az);
   const ratio = F.on ? (K.pow + Math.log2(km.k)) - (F.pow + Math.log2(MODS[F.mod].k)) : 9;
   if (!K.on && shot.id !== "rim"){ add("no","Světlo","Hlavní světlo je vypnuté. Zapni ho v panelu Světla."); return; }
@@ -4429,7 +4449,7 @@ applyStyle(style);
 refresh();
 camPos.set(0, 1.62, 7.5); st.pitch = -0.05; st.view = "walk"; vf.dataset.view = "walk"; $("camHelp").textContent = "";
 requestAnimationFrame(loop);
-window.__hl = {st, camPos, applyStyle, refresh, setView, setLevel, setCap, setMode, mountLens:id => mountLens(LENSES.find(l => l.id === id)), expOffset, skip(){ $("intro").hidden = true; $("levels").hidden = true; setCap(false); arriveT = 0; camPos.set(0,0.55,0); st.pitch = -0.2; st.ready = true; $("arrive").style.opacity = 0; setCrouch(true); setView("eye"); }};
+window.__hl = {st, camPos, cocRef, diffRef, studio, evalStill, camera:()=>camera, updateCamera, applyStyle, refresh, setView, setLevel, setCap, setMode, mountLens:id => mountLens(LENSES.find(l => l.id === id)), expOffset, skip(){ $("intro").hidden = true; $("levels").hidden = true; setCap(false); arriveT = 0; camPos.set(0,0.55,0); st.pitch = -0.2; st.ready = true; $("arrive").style.opacity = 0; setCrouch(true); setView("eye"); }};
 })();
 </script>
 
