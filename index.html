@@ -331,6 +331,9 @@ button{font:inherit;color:inherit}
 .welcome .wlist{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--muted);font-size:15px}
 .welcome .wlist b{color:var(--ink)}
 .welcome .primary{align-self:flex-start}
+.welcome .langs{display:flex;gap:6px;align-self:flex-start}
+.welcome .langs button{border:1px solid var(--line);background:none;color:var(--muted);border-radius:999px;padding:5px 12px;font:600 13px var(--ui);cursor:pointer}
+.welcome .langs button.on{border-color:var(--amber);color:var(--amber)}
 @media (max-height:520px){ .welcome h1{font-size:26px} .welcome .lead{font-size:15px} .welcome .wlist{font-size:13.5px;gap:3px} .welcome .card{gap:8px} }
 .card.keys{max-height:calc(100vh - 24px);overflow:auto}
 .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px 22px}
@@ -771,6 +774,7 @@ button{font:inherit;color:inherit}
 
 <div class="modal welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="wH">
   <div class="card">
+    <div class="langs" role="group" aria-label="Jazyk / Language"><button type="button" data-lang="cs">Čeština</button><button type="button" data-lang="en">English</button></div>
     <div class="eyebrow">Vítej</div>
     <h1 id="wH">DSLR simulátor</h1>
     <p class="lead">Nauč se fotit <b>digitální zrcadlovkou</b> a staň se profesionálním fotografem.</p>
@@ -924,6 +928,9 @@ button{font:inherit;color:inherit}
 <script>window.HL_CONFIG={onlyStyle:"real",fullscreen:true,landscapeOnly:true};</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+const LANG = "cs"; // the English build (en.html) is generated from this file by i18n/build.py
+const LANG_URL = {cs:"./", en:"en.html"};
+try { const want = localStorage.getItem("hl-lang"); if (want && want !== LANG && LANG_URL[want]) location.replace(LANG_URL[want]); } catch(_){}
 (() => {
 "use strict";
 const CFG = window.HL_CONFIG || {}; // the GitHub build sets {onlyStyle:"real", fullscreen:true, landscapeOnly:true}
@@ -4376,6 +4383,10 @@ renderLevels(); fillIntro();
 // browsers only allow fullscreen after a tap, so the first tap on the welcome screen switches it on
 const leaveWelcome = () => { $("welcome").hidden = true; if (typeof goFullscreen === "function") goFullscreen(); if (gyroOK && !gyroOn) setGyro(true, true); }; // gyro on by default (the tap also lets iPhone ask)
 $("welcomeGo").addEventListener("click", e => { e.stopPropagation(); leaveWelcome(); });
+document.querySelectorAll(".langs [data-lang]").forEach(b => {
+  b.classList.toggle("on", b.dataset.lang === LANG);
+  b.addEventListener("click", e => { e.stopPropagation(); const l = b.dataset.lang; try { localStorage.setItem("hl-lang", l); } catch(_){} if (l !== LANG) location.href = LANG_URL[l]; });
+});
 $("welcome").addEventListener("click", () => leaveWelcome());
 window.addEventListener("keydown", e => { if (!$("welcome").hidden && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); leaveWelcome(); } }, true);
 $("goBtn").addEventListener("click", () => {
