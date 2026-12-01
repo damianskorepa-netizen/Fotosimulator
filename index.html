@@ -982,7 +982,7 @@ const LEVELS = [
     title:"Módní přehlídka", place:"Molo v sále", eyebrow:"Level 4 · Módní přehlídka", h2:"Osm modelek, žádná druhá šance",
     story:"Stojíš v prostoru pro fotografy na konci dlouhého mola. Máš 3 minuty na nastavení foťáku, pak modelky vyjdou jedna za druhou. Každou vyfoť celou, ostrou a v nášlapu.",
     shots: DRESSES.map((d, i) => ({id:"m" + (i+1), name:`Modelka ${i+1}`, short:`${d[1].charAt(0).toUpperCase() + d[1].slice(1)} šaty, celá postava v nášlapu`})),
-    spawn:{from:[0,1.62,4.2], to:[0,1.62,1.4], yaw:0, pitch:0.02}, arrive:"Sál se plní, světla se rozsvěcují…" },
+    spawn:{from:[0,1.62,5.5], to:[0,1.62,2.9], yaw:0, pitch:0.02}, arrive:"Sál se plní, světla se rozsvěcují…" },
   { key:"still", store:"l5", af:true, wip:true, scene:"still", sceneEV:7.5, temp:5600, bgDist:1.4, start:{N:5.6, T:"1/60", ISO:400, D:2, WB:"auto"},
     title:"Zátiší a světlo", place:"Ateliér", eyebrow:"Level 5 · Zátiší a světlo", h2:"Světlo dělá fotku",
     story:"V ateliéru stojí stůl s vázou, lahví, jablkem a hrnkem a tři světla na stojanech. Přestavuj předměty, měň modifikátory, úhly a výkon. Ukaž tvrdé i měkké světlo, boční světlo s deskou a protisvětlo.",
@@ -2135,7 +2135,7 @@ const accMat = new THREE.ShaderMaterial({
 function pushOut(cx, cz, rad){ const d = Math.hypot(camPos.x - cx, camPos.z - cz); if (d < rad && d > 1e-6){ camPos.x = cx + (camPos.x-cx)*rad/d; camPos.z = cz + (camPos.z-cz)*rad/d; } }
 function clampWalk(){
   if (L.scene === "still"){ camPos.x = Math.max(-3.5, Math.min(3.5, camPos.x)); camPos.z = Math.max(-1.3, Math.min(3.5, camPos.z)); return; }
-  if (L.scene === "show"){ camPos.x = Math.max(-4.5, Math.min(4.5, camPos.x)); camPos.z = Math.max(-1.6, Math.min(4.5, camPos.z)); return; }
+  if (L.scene === "show"){ camPos.x = Math.max(-4.5, Math.min(4.5, camPos.x)); camPos.z = Math.max(2.4, Math.min(5.5, camPos.z)); return; } // pit ~6 m from the runway end: a full figure fits at 70 mm
   if (L.scene === "city"){ camPos.x = Math.max(-30, Math.min(30, camPos.x)); camPos.z = Math.max(-11.6, Math.min(9, camPos.z)); return; }
   const r = Math.hypot(camPos.x, camPos.z - 1); if (r > 11){ camPos.x *= 11/r; camPos.z = 1 + (camPos.z-1)*11/r; }
   if (L.model) pushOut(MODEL_POS.x, MODEL_POS.z, 0.4);
