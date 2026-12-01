@@ -2333,7 +2333,7 @@ function loop(time){
   if (tpLevel()){ placeTripodMesh(); updTripodUI(); }
   if (L.key === "show"){
     tickShow(time); burstTick(time);
-    if (st.afCont && st.af && (halfHeld || spaceHeld) && st.view === "eye" && !exposing && time - lastAfc > 90){ lastAfc = time; autofocus(); }
+    if (st.afCont && st.af && (halfHeld || spaceHeld) && st.view === "eye" && !exposing && time - lastAfc > 90 && !hunt){ lastAfc = time; autofocus(); }
   }
   if (exposing){ exposing.poses.push(poseNow(time)); if (time - exposing.t0 >= exposing.T) finishExposure(time); }
   render(time);
@@ -2852,16 +2852,43 @@ function toggleAF(){
   setTimeout(layoutAfGrid, 50);
 }
 const afRay = new THREE.Raycaster();
-function autofocus(){
+/* a real AF hunts a little: a touch past the subject, a touch back, then it locks (about 0.2 s) */
+let hunt = null;
+const pClamp = p => Math.max(0, Math.min(1/Math.sqrt(0.3), p)), dOf = p => p < 0.03 ? 1000 : 1/(p*p);
+function huntTo(target, done){
+  finishHunt();
+  const p0 = pOf(st.focus), p1 = pOf(target), dir = Math.sign(p1 - p0) || 1;
+  const amp = Math.max(0.05, Math.min(0.22, Math.abs(p1 - p0)*0.3));
+  const keys = [[0, p0], [110, p1 + dir*amp], [190, p1 - dir*amp*0.4], [250, p1]];
+  hunt = {target, done, t0: performance.now(), raf: 0};
+  const step = () => {
+    if (!hunt) return;
+    const t = performance.now() - hunt.t0;
+    if (t >= keys[keys.length-1][0]){ finishHunt(); return; }
+    let i = 1; while (keys[i][0] < t) i++;
+    const [ta, pa] = keys[i-1], [tb, pb] = keys[i], k = (t - ta)/(tb - ta), e = k*k*(3 - 2*k);
+    st.focus = dOf(pClamp(pa + (pb - pa)*e)); refresh();
+    hunt.raf = requestAnimationFrame(step);
+  };
+  step();
+}
+function finishHunt(){
+  if (!hunt) return;
+  const h = hunt; hunt = null; cancelAnimationFrame(h.raf);
+  st.focus = h.target; refresh(); if (h.done) h.done();
+}
+function autofocus(anim, done){
   if (!st.af || !L.af) return false;
   evaluating = true; updateCamera(); evaluating = false;
   const P = afPointNdc(); afRay.setFromCamera({x:P.x, y:P.y}, camera);
   const targets = L.scene === "city" ? [cityG] : L.scene === "show" ? [showG] : L.scene === "still" ? [stillG] : [real.visible ? real : bb, ground];
   if (L.model) targets.unshift(modelG);
   const hit = afRay.intersectObjects(targets, true).find(h => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return true; });
-  st.focus = hit ? Math.max(0.3, -hit.point.clone().applyMatrix4(camera.matrixWorldInverse).z) : 1000;
-  const pt = document.querySelector("#afgrid i.sel"); if (pt){ pt.classList.remove("ok"); void pt.offsetWidth; pt.classList.add("ok"); }
-  refresh(); return true;
+  const target = hit ? Math.max(0.3, -hit.point.clone().applyMatrix4(camera.matrixWorldInverse).z) : 1000;
+  const lock = () => { const pt = document.querySelector("#afgrid i.sel"); if (pt){ pt.classList.remove("ok"); void pt.offsetWidth; pt.classList.add("ok"); } if (done) done(); };
+  if (anim) huntTo(target, lock);
+  else { finishHunt(); st.focus = target; lock(); refresh(); }
+  return true;
 }
 function setCap(on){ st.cap = on; if (st.lens && capByLens) capByLens[st.lens.id] = on; if (lensCap) lensCap.visible = on; requestCam(); }
 function camPress(on){ shutterBtn.position.y = on ? 4.16 : 4.28; requestCam(); }
@@ -3290,8 +3317,7 @@ function focusAt(cx, cy){
   updateCamera();
   ray.setFromCamera({x:(cx-r.left)/r.width*2-1, y:-((cy-r.top)/r.height*2-1)}, camera);
   const hit = ray.intersectObjects(pickables, true).find(h => shown(h.object));
-  if (hit){ const p = hit.point.clone().applyMatrix4(camera.matrixWorldInverse); st.focus = Math.max(0.3, -p.z); }
-  else st.focus = 1000;
+  huntTo(hit ? Math.max(0.3, -hit.point.clone().applyMatrix4(camera.matrixWorldInverse).z) : 1000);
   afEl.style.left = (cx-r.left)+"px"; afEl.style.top = (cy-r.top)+"px";
   afEl.classList.add("show"); clearTimeout(afTimer); afTimer = setTimeout(() => afEl.classList.remove("show"), 1400);
   refresh();
@@ -3364,7 +3390,7 @@ vf.addEventListener("wheel", e => {
     if (!helpSeen){ helpSeen = true; try { localStorage.setItem("hl-shutter-help", "1"); } catch(_){} $("shutterHelp").hidden = false; return; }
     sh.setPointerCapture(e.pointerId); y0 = e.clientY; fired = false;
     halfHeld = true; halfFocused = false;
-    sh.classList.add("half"); if (autofocus()){ click(0); click(0.06); halfFocused = true; }   // half-press: the camera focuses
+    sh.classList.add("half"); if (autofocus(true, () => { click(0); click(0.06); })) halfFocused = true;   // half-press: the camera focuses
   });
   sh.addEventListener("pointermove", e => {
     if (y0 === null) return;
@@ -3784,6 +3810,7 @@ function poseAt(poses, t){
 }
 function applyPose(q){ camPos.set(q.x, q.y, q.z); st.yaw = q.yaw; st.pitch = q.pitch; st.roll = q.roll; if (photoMode) photoMode.t = q.t; }
 function shoot(quiet){
+  finishHunt(); // pressing fully mid-hunt takes the focus the camera was heading for
   const keepFocus = (halfFocused && !st.afCont) || (burst && burst.frames.length && !st.afCont); // AF-S holds the focus it found
   if (!keepFocus && autofocus()) click(0);
   setLoupe(false);
@@ -4461,7 +4488,7 @@ applyStyle(style);
 refresh();
 camPos.set(0, 1.62, 7.5); st.pitch = -0.05; st.view = "walk"; vf.dataset.view = "walk"; $("camHelp").textContent = "";
 requestAnimationFrame(loop);
-window.__hl = {st, camPos, cocRef, diffRef, studio, evalStill, camera:()=>camera, updateCamera, applyStyle, refresh, setView, setLevel, setCap, setMode, mountLens:id => mountLens(LENSES.find(l => l.id === id)), expOffset, skip(){ $("intro").hidden = true; $("levels").hidden = true; setCap(false); arriveT = 0; camPos.set(0,0.55,0); st.pitch = -0.2; st.ready = true; $("arrive").style.opacity = 0; setCrouch(true); setView("eye"); }};
+window.__hl = {st, camPos, autofocus, isHunting:()=>!!hunt, cocRef, diffRef, studio, evalStill, camera:()=>camera, updateCamera, applyStyle, refresh, setView, setLevel, setCap, setMode, mountLens:id => mountLens(LENSES.find(l => l.id === id)), expOffset, skip(){ $("intro").hidden = true; $("levels").hidden = true; setCap(false); arriveT = 0; camPos.set(0,0.55,0); st.pitch = -0.2; st.ready = true; $("arrive").style.opacity = 0; setCrouch(true); setView("eye"); }};
 })();
 </script>
 
