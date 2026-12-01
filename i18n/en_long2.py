@@ -38,7 +38,7 @@ L[563] = '''
     <p><b>Before it starts</b></p>
     <ul>
       <li>Runway light: <span class="hl">1/500 · f/2.8 · ISO 400</span>. Faster than 1/500 and the walk freezes.</li>
-      <li>WB: Daylight (LED ~5,600 K).</li>
+      <li>WB: the runway lights are warm, a bit yellow (~4,000 K): Fluorescent. Not AUTO, it sometimes misses in a series.</li>
       <li>Mount the <b>70–200 mm</b>. A short lens = small figures and the whole hall in frame.</li>
       <li>Camera <b>vertical</b> (▯ / O). The figure is tall and narrow.</li>
       <li><b>AF-C</b>: the model walks towards you, the distance changes all the time. Keep the shutter half-pressed and the camera keeps focusing.</li>

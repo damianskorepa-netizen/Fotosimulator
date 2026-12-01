@@ -909,7 +909,7 @@ button{font:inherit;color:inherit}
   </div>
 </div>
 
-<div class="gameover" id="gameOver" hidden><div><b>Watch out for cars!</b><span>GAME OVER</span><p>A car ran you over. Cross the road carefully and look around, not just through the viewfinder.</p><button type="button" class="primary" id="goBtn">Try again</button></div></div>
+<div class="gameover" id="gameOver" hidden><div><b>Watch out for cars!</b><span>GAME OVER</span><p>You were hit by a car. Cross the road carefully and look around you, not just through the viewfinder.</p><button type="button" class="primary" id="goBtn">Try again</button></div></div>
 <div class="rotate-block" id="rotateBlock"><div><div class="ph">📱</div><b>Turn your phone sideways</b><span>DSLR Simulator is played in landscape only.</span></div></div>
 <div class="fullphoto" id="fullPhoto" hidden><img id="fullImg" alt="Your photo at full size"><button type="button" id="fullClose" aria-label="Close">✕</button></div>
 
@@ -929,7 +929,7 @@ button{font:inherit;color:inherit}
   </div>
 </div>
 
-<script>window.HL_CONFIG={onlyStyle:"real",fullscreen:true,landscapeOnly:true};</script>
+<script>window.HL_CONFIG={onlyStyle:"real",fullscreen:true,landscapeOnly:true,gyro:false};</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const LANG = "en"; // the English build (en.html) is generated from this file by i18n/build.py
@@ -970,7 +970,7 @@ const LENSES = [
 const PC = matchMedia("(hover: hover) and (pointer: fine)").matches && !matchMedia("(max-height:520px) and (orientation:landscape)").matches;
 const DRESSES = [[0xc4161c,"red"],[0x0f7a4f,"emerald"],[0x1f4fbf,"cobalt"],[0xf2c12e,"yellow"],[0x141414,"black"],[0xf0efe8,"white"],[0xe86aa6,"pink"],[0xe8742a,"orange"]];
 const LEVELS = [
-  { key:"dof", store:"l1", af:true, modes:["M","A","S"], scene:"meadow", sceneEV:11, temp:6300, bgDist:30, start:{N:8, T:"1/125", ISO:400, D:1000, WB:"auto"},
+  { key:"dof", store:"l1", af:true, modes:["M","A","S"], scene:"meadow", sceneEV:11, temp:5200, bgDist:30, start:{N:8, T:"1/125", ISO:400, D:1000, WB:"auto"},
     title:"Depth of field", place:"Meadow by the forest", eyebrow:"Level 1 · Depth of field", h2:"Prove it to the evil teachers",
     story:"The photography teachers claim you can't control depth of field. Prove them wrong with two shots. Quality decides, at most 5 stars per shot.",
     shots:[{id:"deep", name:"Everything sharp", short:"Flower and forest both sharp"}, {id:"shallow", name:"Only the flower sharp", short:"Forest as blurred as possible"}],
@@ -982,19 +982,19 @@ const LEVELS = [
            {id:"freeze", name:"Frozen motion", short:"Walkers and cars sharp, as if standing still"},
            {id:"blur", name:"Blurred motion", short:"Walkers and cars blurred at 1/30 s"}],
     spawn:{from:[0,1.62,8], to:[0,1.62,1], yaw:0, pitch:0.14}, arrive:"You step out onto the street…" },
-  { key:"portrait", store:"l3", af:true, scene:"meadow", model:true, sceneEV:11, temp:6300, bgDist:20, start:{N:4, T:"1/125", ISO:400, D:1000, WB:"auto"},
+  { key:"portrait", store:"l3", af:true, scene:"meadow", model:true, sceneEV:11, temp:5200, bgDist:20, start:{N:4, T:"1/125", ISO:400, D:1000, WB:"auto"},
     title:"Portrait and focal length", place:"Model on the meadow", eyebrow:"Level 3 · Portrait and focal length", h2:"Face and focal length",
     story:"A model waits on the meadow. Show both extremes, a wide lens up close and a long lens from afar, then make the ideal portrait. Swap lenses in the bag.",
     shots:[{id:"wide", name:"Extreme: wide lens", short:"24 mm up close, a face like a caricature"},
            {id:"tele", name:"Extreme: long lens", short:"135–200 mm from afar, a flattened face"},
            {id:"ideal", name:"Ideal portrait", short:"Whole face sharp, background blurred"}],
     spawn:{from:[2.6,1.62,4], to:[2.6,1.62,-1.5], yaw:0, pitch:-0.03}, arrive:"The model is waiting for you…" },
-  { key:"show", store:"l4", af:true, batch:true, scene:"show", sceneEV:10, temp:5600, bgDist:20, start:{N:8, T:"1/60", ISO:100, D:5, WB:"auto"},
+  { key:"show", store:"l4", af:true, batch:true, scene:"show", sceneEV:10, temp:4000, bgDist:20, start:{N:8, T:"1/60", ISO:100, D:5, WB:"auto"},
     title:"Fashion show", place:"Runway in a hall", eyebrow:"Level 4 · Fashion show", h2:"Eight models, no second chance",
     story:"You stand in the photographers' pit at the end of a long runway. You have 3 minutes to set up the camera, then the models come out one after another. Shoot each one full-length, sharp and at footfall.",
     shots: DRESSES.map((d, i) => ({id:"m" + (i+1), name:`Model ${i+1}`, short:`${d[1].charAt(0).toUpperCase() + d[1].slice(1)} dress, full figure at footfall`})),
     spawn:{from:[0,1.62,5.5], to:[0,1.62,2.9], yaw:0, pitch:0.02}, arrive:"The hall fills up, the lights come on…" },
-  { key:"still", store:"l5", af:true, wip:true, scene:"still", sceneEV:7.5, temp:5600, bgDist:1.4, start:{N:5.6, T:"1/60", ISO:400, D:2, WB:"auto"},
+  { key:"still", store:"l5", af:true, wip:true, scene:"still", sceneEV:7.5, temp:5800, bgDist:1.4, start:{N:5.6, T:"1/60", ISO:400, D:2, WB:"auto"},
     title:"Still life and light", place:"Studio", eyebrow:"Level 5 · Still life and light", h2:"Light makes the photo",
     story:"In the studio there is a table with a vase, a bottle, an apple and a mug, and three lights on stands. Rearrange the objects, change modifiers, angles and power. Show hard and soft light, side light with a reflector, and backlight. Every object must be sharp in every photo.",
     shots:[{id:"hard", name:"Hard light", short:"Reflector dish or snoot, crisp shadows from the side"},
@@ -1005,7 +1005,14 @@ const LEVELS = [
 ];
 let L = LEVELS[0];
 const WB_PRESETS = [{id:"auto", l:"AUTO", k:0}, {id:"sun", l:"Daylight", k:5200}, {id:"cloud", l:"Cloudy", k:6000}, {id:"shade", l:"Shade", k:7000}, {id:"tung", l:"Tungsten", k:3200}, {id:"fluo", l:"Fluorescent", k:4000}, {id:"k10000", l:"10 000 K", k:10000}];
-const wbK = () => WB_PRESETS[st.wbi].k || Math.round(L.temp*0.97);
+let awbErr = 0; // how far the automatic white balance missed on the frame being taken
+const AWB_MISS = new Set(["portrait","show","still"]); // where the automatic WB sometimes misses (not in the aperture or motion lessons)
+const wbK = () => WB_PRESETS[st.wbi].k || Math.round(L.temp*0.98 + awbErr);
+function rollAwb(){ // most frames it is close, about one in three it is visibly off
+  if (WB_PRESETS[st.wbi].id !== "auto" || !AWB_MISS.has(L.key)) return 0;
+  const sg = Math.random() < 0.5 ? -1 : 1;
+  return Math.random() < 0.35 ? sg*(550 + Math.random()*650) : sg*Math.random()*200;
+}
 // colour of a black body at T kelvin (Tanner Helland's fit), as linear RGB
 function kelvinRGB(T){
   const t = T/100; let r, g, b;
@@ -1599,7 +1606,7 @@ function evalShow(m, add){
 /* gyroscope aiming (phones): the camera follows where the back of the phone points.
    Uses the phone's orientation, so it works the same in landscape, upright or with the camera turned vertical. */
 let gyroOn = false, gyroSeen = false, gyroPrev = null, walkRoll = 0, gyroSettle = null;
-const gyroOK = !PC && typeof DeviceOrientationEvent !== "undefined";
+const gyroOK = !PC && typeof DeviceOrientationEvent !== "undefined" && CFG.gyro !== false; // the GitHub build hides it for now (gyro:false)
 async function setGyro(on, quiet){
   const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
   if (on && typeof DeviceOrientationEvent.requestPermission === "function"){ // iPhone asks first
@@ -2133,7 +2140,7 @@ function updateCamera(){
   const roll = atEye ? st.roll : (st.view === "walk" && gyroOn ? walkRoll : 0), w = handSway();
   camera.position.copy(camPos);
   const onTp = st.tripod && tpLevel();
-  if (tripod.cam) tripod.cam.visible = onTp && !atEye;      // the camera sits on the tripod head; hidden when we look through it
+  if (tripod.cam && !risk.ev) tripod.cam.visible = onTp && !atEye;      // the camera sits on the tripod head; hidden when we look through it
   if (onTp && atEye) camera.position.set(tripod.x, tripod.h, tripod.z); // the picture is taken from the tripod head
   if (roll && atEye && !onTp){ camera.position.x += Math.cos(st.yaw)*Math.sin(-roll)*0.28; camera.position.z += -Math.sin(st.yaw)*Math.sin(-roll)*0.28; camera.position.y -= (1 - Math.cos(roll))*0.28; }
   camera.rotation.set(st.pitch + w.p, st.yaw + w.y, roll + w.r + (atEye && st.vertical ? Math.PI/2 : 0));
@@ -2238,7 +2245,7 @@ function placeTripodMesh(){
   g.position.set(tripod.x, 0, tripod.z); g.userData.legs.scale.y = hy; g.userData.head.position.y = hy;
   const live = atTripod(), ty = live ? st.yaw : tripod.yaw, tp = live ? st.pitch : tripod.pitch, tr = live ? st.roll : tripod.roll;
   g.userData.head.rotation.y = st.tripod ? ty : 0;
-  if (tripod.cam){ tripod.cam.position.set(tripod.x, hy + 0.055, tripod.z); tripod.cam.rotation.set(tp, ty, tr + (st.vertical ? Math.PI/2 : 0), "YXZ"); }
+  if (tripod.cam && !risk.ev){ tripod.cam.position.set(tripod.x, hy + 0.055, tripod.z); tripod.cam.rotation.set(tp, ty, tr + (st.vertical ? Math.PI/2 : 0), "YXZ"); }
 }
 const tripodNear = () => tripod.up && Math.hypot(camPos.x - tripod.x, camPos.z - tripod.z) < 1.6;
 function tripodAction(){
@@ -2282,7 +2289,10 @@ function updTripodUI(force){
 }
 const keys = {};
 let lastT = 0, baseY = 1.62, capEyeT = 0, crashed = false;
-function crash(){
+function crash(title, text){
+  const go = $("gameOver");
+  go.querySelector("b").textContent = title || "Watch out for cars!";
+  go.querySelector("p").textContent = text || "You were hit by a car. Cross the road carefully and look around you, not just through the viewfinder.";
   crashed = true; st.ready = false; for (const k in keys) keys[k] = false; joyV.x = joyV.y = 0;
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
@@ -2291,6 +2301,58 @@ function crash(){
     const src = audio.createBufferSource(), g = audio.createGain(); g.gain.value = 0.9; src.buffer = buf; src.connect(g).connect(audio.destination); src.start();
   } catch(e){}
   $("gameOver").hidden = false; $("goBtn").focus();
+}
+/* the street: a camera left alone on the tripod gets stolen, or a passer-by trips over it */
+const risk = {away:0, at:0, warned:false, ev:null};
+function resetRisk(){
+  if (risk.ev && risk.ev.runner) risk.ev.runner.g.parent && risk.ev.runner.g.parent.remove(risk.ev.runner.g);
+  risk.away = 0; risk.at = 0; risk.warned = false; risk.ev = null;
+  if (tripod.g) tripod.g.rotation.set(0, 0, 0);
+}
+function streetRisk(dt, time){
+  if (risk.ev){ riskEvent(time); return; }
+  if (L.scene !== "city" || crashed || !st.ready) return;
+  const far = st.tripod && !atTripod() && Math.hypot(camPos.x - tripod.x, camPos.z - tripod.z) > 4;
+  if (!far){ risk.away = 0; risk.at = 0; return; }
+  if (!risk.at) risk.at = 7 + Math.random()*13;      // seconds until somebody notices the lonely camera
+  risk.away += dt;
+  if (risk.away > 2.5 && !risk.warned){ risk.warned = true; toast("Your camera is standing alone in the street. Don't leave it unattended out here."); }
+  if (risk.away < risk.at) return;
+  const onPavement = Math.abs(tripod.z + 4.6) < 1.1 || Math.abs(tripod.z + 13.2) < 1.1; // standing where people walk
+  if (onPavement && Math.random() < 0.6){
+    risk.ev = {kind:"trip", t0:time, dir: Math.random() < 0.5 ? 1 : -1};
+    toast("Look out! A passer-by tripped over the tripod!");
+  } else {
+    const side = camPos.x > tripod.x ? -1 : 1;           // the thief comes from the side away from you
+    const r = makeWalker(77); r.g.scale.setScalar(1.02); cityG.add(r.g);
+    risk.ev = {kind:"thief", t0:time, runner:r, x0:tripod.x + side*14, side, got:false};
+    toast("Look out! Someone is running for your camera!");
+  }
+}
+function riskEvent(time){
+  const ev = risk.ev, t = (time - ev.t0)/1000;
+  if (ev.kind === "trip"){
+    const k = Math.min(1, t/0.6), e = k*k;               // the tripod tips over and the camera hits the pavement
+    if (tripod.g){ tripod.g.rotation.z = ev.dir*e*1.45; }
+    if (tripod.cam){ const hy = tripodHeadY(); tripod.cam.position.x = tripod.x - ev.dir*Math.sin(e*1.45)*hy; tripod.cam.position.y = Math.max(0.05, Math.cos(e*1.45)*hy + 0.055); }
+    if (t > 1.6 && !crashed){ st.tripod = false; vf.classList.remove("ontripod", "tpfar");
+      crash("The camera fell!", "A passer-by tripped over the tripod and the camera hit the pavement. Don't put the tripod where people walk, and remember nobody watches it when you walk away."); risk.ev = null; }
+    return;
+  }
+  const r = ev.runner, v = 6.5, reach = 14/v;             // the thief sprints in, grabs the camera, sprints off
+  let x, dirX;
+  if (t < reach){ x = ev.x0 - ev.side*v*t; dirX = -ev.side; }
+  else { if (!ev.got){ ev.got = true; if (tripod.cam) tripod.cam.visible = false; st.tripod = false; vf.classList.remove("ontripod", "tpfar"); click(0); }
+         x = tripod.x + ev.side*v*(t - reach - 0.3)*(t > reach + 0.3 ? 1 : 0); dirX = ev.side; }
+  r.g.position.set(x, tripod.z > -6 || tripod.z < -12 ? 0.15 : 0, tripod.z + 0.35);
+  r.g.rotation.y = dirX > 0 ? Math.PI/2 : -Math.PI/2;
+  const sw = Math.sin(t*14)*0.9; r.legL.rotation.x = sw; r.legR.rotation.x = -sw; r.armL.rotation.x = -sw; r.armR.rotation.x = sw;
+  if (ev.got && tripod.cam){ tripod.cam.visible = true; tripod.cam.position.set(x, 1.0, tripod.z + 0.55); }
+  if (t > reach + 2.2 && !crashed){
+    if (tripod.cam) tripod.cam.visible = false;
+    crash("The camera is gone!", "You left the camera on the tripod unattended and someone stole it. In the street, stay close to your camera or take it with you.");
+    r.g.parent && r.g.parent.remove(r.g); risk.ev = null;
+  }
 }
 const joyV = {x:0, y:0}, walkV = {f:0, s:0}, bob = {phase:0, amt:0};
 let hjoyV = 0;
@@ -2331,6 +2393,7 @@ function loop(time){
     for (const c of cars){ if (Math.abs(camPos.x - c.g.position.x) < 2.4 && Math.abs(camPos.z - c.z) < 1.15){ crash(); break; } }
   }
   if (tpLevel()){ placeTripodMesh(); updTripodUI(); }
+  streetRisk(dt, time);
   if (L.key === "show"){
     tickShow(time); burstTick(time);
     if (st.afCont && st.af && (halfHeld || spaceHeld) && st.view === "eye" && !exposing && time - lastAfc > 90 && !hunt){ lastAfc = time; autofocus(); }
@@ -3626,7 +3689,14 @@ function evalCity(shot, add){
 }
 function wbCheck(add, strict){
   const k = wbK(), diff = k - L.temp, a = Math.abs(diff), name = WB_PRESETS[st.wbi].l;
-  const cast = diff < 0 ? "blue" : "orange", hint = L.scene === "city" ? "In sunlight set Daylight." : L.scene === "show" ? "Under the runway LED lights set Daylight." : L.scene === "still" ? "The studio lights are daylight (5,600 K), set Daylight." : "Under clouds set Cloudy.";
+  const cast = diff < 0 ? "blue" : "orange", hint = L.scene === "city" ? "In sunlight set Daylight." : L.scene === "show" ? "The runway lights are warm, a bit yellow (around 4,000 K). Set Fluorescent (4,000 K)." : L.scene === "still" ? "The studio lights are daylight, a little blue (around 5,800 K). The closest is Cloudy (6,000 K)." : "Outdoors in the sun, set Daylight.";
+  if (WB_PRESETS[st.wbi].id === "auto" && AWB_MISS.has(L.key)){
+    const series = L.key !== "portrait";
+    if (Math.abs(awbErr) > 400) add("warn","White",`Auto white balance missed this time: the photo has a ${cast} cast, about ${Math.round(Math.abs(awbErr)/100)*100} K off. ${series ? "In a series every photo then comes out a different colour. " : ""}${hint}`, series ? -0.8 : -0.5);
+    else if (series) add("warn","White",`Auto got it right this time, but in a series it sometimes misses and the photos do not match in colour. ${hint}`, -0.3);
+    else add("ok","White","Auto white balance got it right this time. It sometimes misses, though; setting it by hand is safer.");
+    return;
+  }
   if (!strict){ if (a > 1200) add("warn","White",`The colours have a ${cast} cast (WB ${name}). ${hint}`, -0.3); return; }
   if (WB_PRESETS[st.wbi].id === "auto") add("warn","White",`Auto almost got it, but the task is to set white balance manually. ${hint}`, -0.3);
   else if (a <= 400) add("ok","White",`White balance is right (${name}), the colours are natural.`);
@@ -3831,6 +3901,7 @@ function finishExposure(tEnd){
   st.fiView = st.fi;
   setRes(photoRenderW(K));
   // micro-tremor of the hands, on top of the real movement recorded during the exposure
+  awbErr = rollAwb(); // the auto white balance measures this frame on its own
   const a = Math.random()*Math.PI*2, len = shakeRef()*0.8*W/REF_W;
   photoMode = {blur:new THREE.Vector2(Math.cos(a)*len/W, Math.sin(a)*len/H), seed:Math.random()*100, t:ex.t0};
   renderer.setRenderTarget(rtAcc); renderer.setClearColor(0x000000, 1); renderer.clear();
@@ -3869,7 +3940,7 @@ function finishExposure(tEnd){
   const res = results.find(Boolean) || {stars:0, shot:L.shots[0]};
   applyPose(saved); st.fiView = savedFi;
   if (ex.T >= 100) click(0);
-  storePhoto(out, results);
+  storePhoto(out, results); awbErr = 0;
   if (ex.quiet && burst){ burst.frames.push(1); setTimeout(() => { $("flash").classList.remove("on"); camPress(false); }, 30); busy = false; return; }
   setTimeout(() => {
     $("flash").classList.remove("on"); camPress(false);
@@ -4003,7 +4074,7 @@ NOTES_LEVEL.show = [{t:"Tasks · Fashion show", h:`
     <p><b>Before it starts</b></p>
     <ul>
       <li>Runway light: <span class="hl">1/500 · f/2.8 · ISO 400</span>. Faster than 1/500 and the walk freezes.</li>
-      <li>WB: Daylight (LED ~5,600 K).</li>
+      <li>WB: the runway lights are warm, a bit yellow (~4,000 K): Fluorescent. Not AUTO, it sometimes misses in a series.</li>
       <li>Mount the <b>70–200 mm</b>. A short lens = small figures and the whole hall in frame.</li>
       <li>Camera <b>vertical</b> (▯ / O). The figure is tall and narrow.</li>
       <li><b>AF-C</b>: the model walks towards you, the distance changes all the time. Keep the shutter half-pressed and the camera keeps focusing.</li>
@@ -4443,7 +4514,7 @@ function fillIntro(){
   $("startBtn").textContent = "Let's shoot ▸";
 }
 function setLevel(i){
-  L = LEVELS[i]; st.shot = 0; paperPage = 0; st.tripod = false; vf.classList.remove("ontripod", "tpfar"); tripod.up = false; if (tripod.g) tripod.g.visible = false; if (tripod.cam) tripod.cam.visible = false;
+  L = LEVELS[i]; st.shot = 0; paperPage = 0; resetRisk(); st.tripod = false; vf.classList.remove("ontripod", "tpfar"); tripod.up = false; if (tripod.g) tripod.g.visible = false; if (tripod.cam) tripod.cam.visible = false;
   if (L.scene === "city") buildCity();
   if (L.model) buildModel();
   card = []; subm = []; sel = []; updCardCount(); if (typeof closeGallery === "function") closeGallery(); camS.play = null;
@@ -4456,6 +4527,7 @@ function setLevel(i){
   for (const k in capByLens) delete capByLens[k];
   st.evc = 0; st.pshift = 0; st.mode = "M"; if (!L.af) st.af = false;
   setCap(true); st.wbi = WB_PRESETS.findIndex(w => w.id === L.start.WB);
+  if (L.key === "show" || L.key === "still") setTimeout(() => { if (L.key === "show" || L.key === "still") toast("Watch the white balance: AUTO sometimes misses, and then the colours in a series do not match. Set the white balance by hand (view 2, WB)."); }, 4000);
   st.ni = APERTURES.indexOf(L.start.N); st.ti = SHUTTERS.findIndex(x => x.l === L.start.T); st.ii = ISOS.indexOf(L.start.ISO); st.focus = L.start.D;
   applyStyle(style);
   fillIntro(); lensPicks(); renderShots(); setMode("M"); if (typeof applyLevelFocus === "function") applyLevelFocus();
@@ -4506,7 +4578,7 @@ applyStyle(style);
 refresh();
 camPos.set(0, 1.62, 7.5); st.pitch = -0.05; st.view = "walk"; vf.dataset.view = "walk"; $("camHelp").textContent = "";
 requestAnimationFrame(loop);
-window.__hl = {st, camPos, autofocus, isHunting:()=>!!hunt, cocRef, diffRef, studio, evalStill, camera:()=>camera, updateCamera, applyStyle, refresh, setView, setLevel, setCap, setMode, mountLens:id => mountLens(LENSES.find(l => l.id === id)), expOffset, skip(){ $("intro").hidden = true; $("levels").hidden = true; setCap(false); arriveT = 0; camPos.set(0,0.55,0); st.pitch = -0.2; st.ready = true; $("arrive").style.opacity = 0; setCrouch(true); setView("eye"); }};
+window.__hl = {st, camPos, risk, tripod, tripodAction, autofocus, card:()=>card, wbK, isHunting:()=>!!hunt, cocRef, diffRef, studio, evalStill, camera:()=>camera, updateCamera, applyStyle, refresh, setView, setLevel, setCap, setMode, mountLens:id => mountLens(LENSES.find(l => l.id === id)), expOffset, skip(){ $("intro").hidden = true; $("levels").hidden = true; setCap(false); arriveT = 0; camPos.set(0,0.55,0); st.pitch = -0.2; st.ready = true; $("arrive").style.opacity = 0; setCrouch(true); setView("eye"); }};
 })();
 </script>
 
