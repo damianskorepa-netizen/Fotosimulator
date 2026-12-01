@@ -977,7 +977,7 @@ const LEVELS = [
            {id:"tele", name:"Extrém: dlouhé sklo", short:"135–200 mm z dálky, zploštělý obličej"},
            {id:"ideal", name:"Ideální portrét", short:"Celý obličej ostrý, pozadí rozmazané"}],
     spawn:{from:[2.6,1.62,4], to:[2.6,1.62,-1.5], yaw:0, pitch:-0.03}, arrive:"Model už na tebe čeká…" },
-  { key:"show", store:"l4", af:true, wip:true, batch:true, scene:"show", sceneEV:10, temp:5600, bgDist:20, start:{N:8, T:"1/60", ISO:100, D:5, WB:"auto"},
+  { key:"show", store:"l4", af:true, batch:true, scene:"show", sceneEV:10, temp:5600, bgDist:20, start:{N:8, T:"1/60", ISO:100, D:5, WB:"auto"},
     title:"Módní přehlídka", place:"Molo v sále", eyebrow:"Level 4 · Módní přehlídka", h2:"Osm modelek, žádná druhá šance",
     story:"Stojíš v prostoru pro fotografy na konci dlouhého mola. Máš 3 minuty na nastavení foťáku, pak modelky vyjdou jedna za druhou. Každou vyfoť celou, ostrou a v nášlapu.",
     shots: DRESSES.map((d, i) => ({id:"m" + (i+1), name:`Modelka ${i+1}`, short:`${d[1].charAt(0).toUpperCase() + d[1].slice(1)} šaty, celá postava v nášlapu`})),
